@@ -1,7 +1,7 @@
 "use client";
 
 import Image, { type StaticImageData } from "next/image";
-import { motion, useScroll, useTransform } from "motion/react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SplitHeadline } from "@/components/ui/SplitHeadline";
 import { Reveal } from "@/components/ui/Reveal";
@@ -66,7 +66,9 @@ const POINTS: { icon: CinemaIconName; label: string }[] = [
  * mood (Hero Studio). Images, text and buttons come from settings — nothing is taken from the shop's products.
  */
 export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
-  const still = useMotionStyle() === "still";
+  const motionStyle = useMotionStyle();
+  const reducedMotion = useReducedMotion();
+  const still = motionStyle === "still" || !!reducedMotion;
   const ref = useRef<HTMLElement>(null);
   const [preview, setPreview] = useState<CinemaSlide[] | null>(null);
   const [active, setActive] = useState(0);
@@ -94,8 +96,8 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
   }, [still, paused, count]);
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const imgY = useTransform(scrollYProgress, [0, 1], still ? ["0%", "0%"] : ["0%", "14%"]);
-  const textY = useTransform(scrollYProgress, [0, 1], still ? ["0%", "0%"] : ["0%", "26%"]);
+  const imgY = useTransform(scrollYProgress, [0, 1], still ? ["0%", "0%"] : ["0%", "0%"]);
+  const textY = useTransform(scrollYProgress, [0, 1], still ? ["0%", "0%"] : ["0%", "0%"]);
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
   // initial={false}: the very first (server) render already uses the "animate" values, so the hidden slides' copy
@@ -120,17 +122,17 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
         if (e.key === "ArrowRight") go(1);
       }}
       className="cin-hero grain relative isolate w-full overflow-hidden"
-      style={{ height: `${Math.min(content.height || 92, 100)}svh`, minHeight: 720 }}
+      style={{ minHeight: "100svh" }}
     >
       {/* Photographs: crossfade, with a slow push-in on the one showing */}
-      <motion.div aria-hidden style={{ y: imgY }} className="absolute inset-[-4%_0_-4%_0] -z-10 bg-noir">
+      <motion.div aria-hidden style={{ y: imgY }} className="absolute inset-0 -z-10 bg-noir">
         {slides.map((sl, i) => {
           const on = i === index;
           const src: StaticImageData | string = sl.image || PLACEHOLDERS[i % PLACEHOLDERS.length];
           return (
             <div key={i} className="absolute inset-0 transition-opacity duration-[1400ms] ease-out" style={{ opacity: on ? 1 : 0 }}>
-              <motion.div className="absolute inset-0" animate={still ? undefined : { scale: on ? 1.07 : 1 }} transition={{ duration: on ? 9 : 1.4, ease: "linear" }}>
-                <Image quality={90} src={src} alt="" fill priority={i === 0} sizes="100vw" className="object-cover" style={{ objectPosition: "72% 26%" }} />
+              <motion.div className="absolute inset-0" animate={still ? undefined : { scale: on ? 1.025 : 1 }} transition={{ duration: on ? 9 : 1.4, ease: "linear" }}>
+                <Image quality={85} src={src} alt="" fill priority={i === 0} sizes="100vw" className="object-cover object-[65%_top] md:object-[72%_top]" />
               </motion.div>
             </div>
           );
@@ -150,8 +152,8 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
       <div aria-hidden className="cin-vignette pointer-events-none absolute inset-0 -z-[4]" />
       <GoldParticles count={22} />
 
-      <div className="relative mx-auto flex h-full max-w-[1440px] flex-col justify-end px-5 pb-24 pt-[calc(var(--header-h)+2rem)] md:justify-center md:px-10 md:pb-20">
-        <motion.div style={{ y: textY, opacity: still ? 1 : fade }} className="relative min-h-[360px] max-w-[560px] md:min-h-[430px]">
+      <div className="relative mx-auto flex min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-24 pt-[max(45svh,calc(var(--header-h)+3rem))] md:justify-center md:px-16 md:pb-16 md:pt-[calc(var(--header-h)+3rem)]">
+        <motion.div style={{ y: textY, opacity: still ? 1 : fade }} className="relative grid max-w-[560px]">
           {slides.map((sl, i) => {
             const on = i === index;
             const look = LOOKS[sl.style] ?? LOOKS.palace;
@@ -164,7 +166,7 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
                 aria-label={`${i + 1} of ${count}`}
                 aria-hidden={!on}
                 inert={!on}
-                className={`absolute inset-x-0 bottom-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2 ${on ? "" : "pointer-events-none [&_*]:!pointer-events-none"}`}
+                className={`col-start-1 row-start-1 self-center ${on ? "relative" : "invisible pointer-events-none absolute inset-x-0 top-0"}`}
               >
                 <motion.p {...rise(on, 0)} className="flex items-center gap-4 text-[0.78rem] uppercase tracking-[0.42em]" style={{ color: look.accent }}>
                   <span aria-hidden className="h-px w-10" style={{ background: look.accent }} />
@@ -178,7 +180,7 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
                   <Flourish className="mt-5" />
                   <p className="mt-5 max-w-md font-serif text-lg italic leading-relaxed text-ivory/85 md:text-[1.35rem]">{sl.subtitle}</p>
                 </motion.div>
-                <motion.div {...rise(on, 3)} className="mt-8 flex flex-wrap gap-3">
+                <motion.div {...rise(on, 3)} className="mt-6 flex flex-wrap gap-3">
                   {sl.primaryLabel && <Button href={sl.primaryHref || "/shop"}>{sl.primaryLabel}</Button>}
                   {sl.secondaryLabel && (
                     <Button href={sl.secondaryHref || "/custom-stitching"} variant="outline">
@@ -191,7 +193,7 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
           })}
         </motion.div>
 
-        <ul className="mt-8 hidden max-w-xl grid-cols-4 gap-5 md:grid">
+        <ul className="mt-7 hidden max-w-xl grid-cols-4 gap-4 md:grid">
           {POINTS.map((p, i) => (
             <li key={p.label} className="flex flex-col items-center gap-2 text-center">
               <span className="cin-icon-ring flex h-11 w-11 items-center justify-center rounded-full text-gold" style={{ animationDelay: `${i * 0.6}s` }}>
