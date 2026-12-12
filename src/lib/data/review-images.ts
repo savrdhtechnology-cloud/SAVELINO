@@ -2,22 +2,23 @@ import type { ProductImage } from "./types";
 
 const REVIEW_PHOTOS: Record<string, ReadonlyArray<readonly [file: string, width: number, height: number]>> = {
   "rani-pink-pearl-scallop-blouse": [
+    ["model-cover.webp", 880, 1100],
     ["01-front.webp", 1100, 733],
     ["02-back.webp", 1100, 733],
     ["03-angle.webp", 1100, 733],
-    ["04-model.webp", 1100, 1005],
   ],
   "mirror-work-multicolour-blouse": [
+    ["model-cover.webp", 880, 1100],
     ["01-front.webp", 800, 900],
     ["02-back.webp", 800, 900],
     ["03-left-angle.webp", 800, 900],
     ["04-right-angle.webp", 800, 900],
   ],
   "peacock-blue-gold-tassel-blouse": [
+    ["model-cover.webp", 880, 1100],
     ["01-front.webp", 800, 900],
     ["02-back.webp", 800, 900],
     ["03-left-angle.webp", 800, 900],
-    ["04-model.webp", 1100, 1005],
   ],
 };
 

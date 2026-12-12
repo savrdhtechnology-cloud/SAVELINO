@@ -18,6 +18,9 @@ function anon() {
 
 /** Use the cover selected in Product Studio, followed by the remaining photos in admin order. */
 const sortImages = (p: Product): Product => {
+  const review = reviewImagesFor(p.slug, p.id);
+  if (review.length) return { ...p, images: review, gallery: review, generated: true };
+
   const all = [...(p.images ?? [])]
     .filter((image) => Boolean(image.url?.trim()) && (!image.product_id || image.product_id === p.id))
     .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
@@ -27,14 +30,8 @@ const sortImages = (p: Product): Product => {
     .filter((image) => image.kind !== "creative")
     .map((image) => (tags[image.id] ? { ...image, color: tags[image.id] } : image));
   const fallback = mainImageFor(p.slug, p.id) ?? creatives[0];
-  const originals = photos.length ? photos : fallback ? [fallback] : [];
-  const review = reviewImagesFor(p.slug, p.id);
-  const images = review.length ? review : originals;
-  const gallery = [
-    ...images,
-    ...(review.length ? originals : []),
-    ...creatives.filter((image) => !originals.some((original) => original.id === image.id)),
-  ];
+  const images = photos.length ? photos : fallback ? [fallback] : [];
+  const gallery = [...images, ...creatives.filter((image) => image.id !== images[0]?.id)];
   return { ...p, images, gallery, generated: creatives.length > 0 };
 };
 
@@ -66,7 +63,7 @@ export const getLiveProducts = unstable_cache(
     if (error) console.error("[catalog] products", error.message);
     return ((data as Product[] | null) ?? []).map(sortImages);
   },
-  ["live-products-v6", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["live-products-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -78,7 +75,7 @@ export const getLiveProduct = unstable_cache(
     if (error) console.error("[catalog] product", error.message);
     return data ? sortImages(data as Product) : null;
   },
-  ["live-product-v6", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["live-product-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -91,7 +88,7 @@ export const getUpcomingProducts = unstable_cache(
     if (error) console.error("[catalog] upcoming", error.message);
     return ((data as Product[] | null) ?? []).map(sortImages);
   },
-  ["upcoming-products-v6", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["upcoming-products-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -103,6 +100,6 @@ export const getUpcomingProduct = unstable_cache(
     if (error) console.error("[catalog] upcoming product", error.message);
     return data ? sortImages(data as Product) : null;
   },
-  ["upcoming-product-v6", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["upcoming-product-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
