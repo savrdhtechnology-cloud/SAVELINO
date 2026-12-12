@@ -6,6 +6,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Timeline } from "@/components/ui/Timeline";
 import { TiltCard } from "@/components/ui/TiltCard";
 import { PhotoHero } from "@/components/sections/PhotoHero";
+import tailoringPhoto from "@/assets/images/editorial-heritage.webp";
 import { StyleTiles } from "@/components/sections/StyleTiles";
 import { getLiveProducts } from "@/lib/data/catalog-server";
 
@@ -87,7 +88,7 @@ export default async function CustomStitchingPage() {
   const products = await getLiveProducts();
   return (
     <PageShell>
-      <PhotoHero side="left" eyebrow="Custom stitching" title="Your blouse, drafted for you" intro="A guide to the measurements and choices that go into every made-to-measure SAVLINO blouse." product={products.find((p) => p.images.length > 0)}>
+      <PhotoHero side="left" eyebrow="Custom stitching" title="Your blouse, drafted for you" intro="A guide to the measurements and choices that go into every made-to-measure SAVLINO blouse." editorialImage={tailoringPhoto}>
         <div className="flex flex-wrap gap-3">
           <Button href="/contact">Start custom stitching</Button>
           <Button href="#measurements" variant="outline">Measurement guide</Button>
