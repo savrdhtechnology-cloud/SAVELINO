@@ -6,7 +6,7 @@ import { productCover } from "@/lib/product-image";
 
 /** Product tile styled after the SAVLINO product creatives: framed photo, colour dots, size chips and a Shop Now pill. */
 export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
-  const { cover, second, fit } = productCover(product.images);
+  const { cover, fit } = productCover(product.images);
   const off = product.compare_at_price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
   const upcoming = product.status === "upcoming";
   return (
@@ -16,25 +16,15 @@ export function ProductCard({ product, priority }: { product: Product; priority?
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-noir">
           {cover ? (
             <>
-              <Image quality={90}
+              <Image quality={72}
                 src={cover.url}
                 alt={product.name}
                 fill
                 priority={priority}
                 sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw"
-                className={`${cover.kind === "creative" ? "object-contain" : "object-cover"} transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 ${second ? "group-hover:opacity-0" : ""}`}
+                className={`${cover.kind === "creative" ? "object-contain" : "object-cover"} transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105`}
                 style={{ objectPosition: fit }}
               />
-              {second && (
-                <Image quality={90}
-                  src={second.url}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw"
-                  className="product-secondary-photo object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100"
-                  style={{ objectPosition: fit }}
-                />
-              )}
             </>
           ) : (
             <span className="absolute inset-0 flex items-center justify-center font-display text-6xl italic text-gold/25">S</span>
@@ -48,7 +38,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
               </span>
             )
           )}
-          <span className="product-tile-cta absolute inset-x-2 bottom-2 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-burgundy/95 py-2.5 text-[0.74rem] font-medium uppercase tracking-[0.08em] md:tracking-[0.25em] text-ivory opacity-0 shadow-lg backdrop-blur transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+          <span className="product-tile-cta absolute inset-x-2 bottom-2 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-burgundy/95 py-2.5 text-[0.74rem] font-medium uppercase tracking-[0.08em] md:tracking-[0.25em] text-ivory opacity-0 shadow-lg transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100">
             <BagIcon /> {upcoming ? "Pre-order" : "Shop now"}
           </span>
         </div>
@@ -90,7 +80,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
     <ul className="flex flex-wrap justify-center gap-x-3 gap-y-7 md:gap-x-5">
       {products.map((p, i) => (
         <li key={p.id} className="min-w-0 w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.85rem)] lg:w-[calc(25%-1rem)] xl:w-[calc(20%-1rem)] max-w-[310px]">
-          <ProductCard product={p} priority={i < 4} />
+          <ProductCard product={p} priority={i === 0} />
         </li>
       ))}
     </ul>
