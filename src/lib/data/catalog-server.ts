@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { mainImageFor } from "./main-images";
+import { reviewImagesFor } from "./review-images";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { Category, Product } from "./types";
 
@@ -17,6 +18,9 @@ function anon() {
 
 /** Use the cover selected in Product Studio, followed by the remaining photos in admin order. */
 const sortImages = (p: Product): Product => {
+  const review = reviewImagesFor(p.slug, p.id);
+  if (review.length) return { ...p, images: review, gallery: review, generated: true };
+
   const all = [...(p.images ?? [])]
     .filter((image) => Boolean(image.url?.trim()) && (!image.product_id || image.product_id === p.id))
     .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
@@ -59,7 +63,7 @@ export const getLiveProducts = unstable_cache(
     if (error) console.error("[catalog] products", error.message);
     return ((data as Product[] | null) ?? []).map(sortImages);
   },
-  ["live-products-v5"],
+  ["live-products-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -71,7 +75,7 @@ export const getLiveProduct = unstable_cache(
     if (error) console.error("[catalog] product", error.message);
     return data ? sortImages(data as Product) : null;
   },
-  ["live-product-v5"],
+  ["live-product-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -84,7 +88,7 @@ export const getUpcomingProducts = unstable_cache(
     if (error) console.error("[catalog] upcoming", error.message);
     return ((data as Product[] | null) ?? []).map(sortImages);
   },
-  ["upcoming-products-v4"],
+  ["upcoming-products-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -96,6 +100,6 @@ export const getUpcomingProduct = unstable_cache(
     if (error) console.error("[catalog] upcoming product", error.message);
     return data ? sortImages(data as Product) : null;
   },
-  ["upcoming-product-v4"],
+  ["upcoming-product-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
