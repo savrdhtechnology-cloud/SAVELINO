@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { CustomerReviews } from "@/components/sections/CustomerReviews";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getSiteSettings } from "@/lib/settings-server";
 import type { SectionId } from "@/lib/settings";
@@ -120,6 +121,7 @@ export default async function Home({ searchParams }: Props) {
           .map((sec) => (
             <Fragment key={sec.id}>{SECTIONS[sec.id]}</Fragment>
           ))}
+        <CustomerReviews />
       </main>
       <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
