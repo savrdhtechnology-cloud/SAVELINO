@@ -1154,3 +1154,31 @@ textarea {
 @media(prefers-reduced-motion:reduce) {
  .editorial-home > .storefront-header a:hover { transform:none; }
 }
+
+/* Compact account layout and inexpensive, stable navigation interactions. */
+.editorial-home > .storefront-header { backdrop-filter:none; transition:none; }
+.editorial-home > .storefront-header .storefront-logo img { transition:none; }
+.editorial-home > .storefront-header .storefront-nav-link,
+.editorial-home > .storefront-header a[href="/account"] {
+ background:transparent; box-shadow:none; transition:background-color 140ms ease,color 140ms ease,transform 140ms ease;
+}
+.editorial-home > .storefront-header .storefront-nav-link:is(:hover,:focus-visible,[aria-current="page"]),
+.editorial-home > .storefront-header a[href="/account"]:is(:hover,:focus-visible,[aria-current="page"]) {
+ background:#e6bc65; color:#390711; box-shadow:none;
+}
+.editorial-home > .storefront-header .storefront-nav-link:hover { transform:translateY(-1px); }
+.editorial-home .product-tile-cta { background:#650d20; color:#fff8eb; font-weight:650; }
+.editorial-home .product-tile-cta:hover { background:#390711; color:#fff8eb; }
+.editorial-home .product-tile-cta svg { color:inherit; }
+.editorial-home .editorial-account-login { max-width:1280px; margin:16px auto 28px; padding:0 20px; gap:clamp(20px,4vw,64px); align-items:stretch; }
+.editorial-home .editorial-account-login > div:first-child { border-radius:22px; min-height:460px; }
+.editorial-home .editorial-account-login .editorial-account-overlay { background:linear-gradient(0deg,#20060ff2,transparent 65%); }
+.editorial-home .editorial-account-login form { padding:18px; }
+.editorial-home .editorial-account-login form input { padding:9px 12px; }
+.editorial-home .editorial-account-login form button[type="submit"] { background:#650d20;color:#fff8eb; font-weight:650; margin-top:14px; }
+.editorial-home .editorial-account-login form button[type="submit"]:hover { background:#390711; }
+.editorial-home .editorial-account-login .editorial-account-benefit { padding:9px 12px; }
+@media(max-width:767px) {
+ .editorial-home .editorial-account-login { margin:8px auto 20px; padding:0 8px; gap:0; }
+ .editorial-home .editorial-account-login form { padding:16px; }
+}
