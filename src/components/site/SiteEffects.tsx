@@ -7,7 +7,7 @@ import { Effects, type EffectsConfig } from "./Effects";
 export const EFFECTS_PREVIEW_EVENT = "savlino:effects-preview";
 
 /** Website background motion + mouse effects. The CRM draws its own (see AdminShell). */
-export function SiteEffects(props: EffectsConfig) {
+export function SiteEffects({ cinema = false, ...props }: EffectsConfig & { cinema?: boolean }) {
   const pathname = usePathname();
   const [preview, setPreview] = useState<EffectsConfig | null>(null);
 
@@ -19,6 +19,6 @@ export function SiteEffects(props: EffectsConfig) {
   }, []);
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/worker") || pathname.startsWith("/studio")) return null;
-  const cfg = preview ?? props;
+  const cfg = preview ?? (cinema ? { ...props, background: "none" as const, cursor: "default" as const } : props);
   return <Effects key={`${cfg.background}-${cfg.cursor}`} {...cfg} />;
 }
