@@ -25,7 +25,7 @@ export function StyleTile({ product, priority }: { product: Product; priority?: 
           {soon && <span className="absolute left-3 top-3 rounded-full bg-gold px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-noir">Coming soon</span>}
         </div>
         <div className="flex flex-1 flex-col border-t border-gold/15 p-3 sm:p-4">
-          <h3 className="line-clamp-2 min-h-[2.4em] font-display text-lg leading-tight text-ivory [text-shadow:0_2px_12px_rgba(0,0,0,0.6)] md:text-2xl">{product.name}</h3>
+          <h3 className="line-clamp-2 min-h-[2.4em] font-display text-lg leading-tight text-ivory md:text-2xl">{product.name}</h3>
           <p className="mt-1 min-h-[1.5em] line-clamp-1 text-[0.82rem] text-ivory/80">{product.subtitle || "\u00a0"}</p>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
             <span className="text-base font-semibold text-gold">{inr(product.price)}</span>

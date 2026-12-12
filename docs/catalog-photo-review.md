@@ -14,3 +14,9 @@ Run `supabase/migrations/009_catalog_review_drafts.sql` on the preview database 
 | Royal Pink Embroidered, Crimson Gold Embroidered, Magenta Mirror Work | Verify the front concept and obtain model, back and side views. |
 
 Before publishing, confirm the garment and use four separate high-resolution photos (adult model, front hanger, back hanger and side hanger). Use the original SAVLINO brand lockup in `public/branding/savlino-logo-lockup-alpha.png` for the verified hanger photography. Confirm the draft fabric, sizes, SKU, inventory and fulfilment details in CRM.
+
+## Crimson Zari Bloom and Royal Sapphire Zari
+
+The review branch serves the two draft galleries at `/studio/catalog-drafts`. Each references the model portrait followed by front, back and side views. The hanger views are AI product illustrations aligned to the supplied front reference and carry the existing SAVLINO brand lockup. Confirm both sets against the actual garments, particularly the crimson material and embroidery, before publication.
+
+Apply `supabase/migrations/010_designer_blouse_drafts.sql` to the preview database once its Designer Blouses category exists. It creates the two draft rows and their photo galleries without changing any existing slug. The supplied prices are ₹3,299 and ₹3,499. S, M, L and XL are proposed sizes. Confirm sizes, fabric, inventory and dispatch dates before publication.

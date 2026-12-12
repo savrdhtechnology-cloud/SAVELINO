@@ -29,7 +29,7 @@ function pickImages(all: ProductImage[], color: string) {
     : all;
 }
 
-export function ProductGallery({ product }: { product: Product }) {
+export function ProductGallery({ product }: { product: Pick<Product, "name" | "images" | "gallery"> }) {
   const { color } = useContext(ColorCtx);
   const all = product.gallery?.length ? product.gallery : product.images;
   const shown = pickImages(all, color);
