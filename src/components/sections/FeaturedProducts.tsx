@@ -17,7 +17,7 @@ export function FeaturedProducts({ products }: { products: Product[] }) {
           <Link href="/shop" className="text-sm uppercase tracking-widest text-gold hover:underline">View all</Link>
         </div>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 md:gap-x-7">
-          {products.map((p, i) => <li key={p.id}><Reveal delay={(i % 4) * 0.07}><ProductCard product={p} priority={i < 2} /></Reveal></li>)}
+          {products.map((p, i) => <li key={p.id}><Reveal delay={(i % 4) * 0.07}><ProductCard product={p} /></Reveal></li>)}
         </ul>
       </div>
     </section>

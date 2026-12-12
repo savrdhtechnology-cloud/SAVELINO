@@ -25,7 +25,7 @@ export function UpcomingCarousel({ items }: { items: UpcomingItem[] }) {
   useEffect(() => {
     if (paused || items.length < 2) return;
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => step(1), 3800);
+    const t = window.setInterval(() => { const rect = track.current?.getBoundingClientRect(); if (!document.hidden && rect && rect.bottom > 0 && rect.top < window.innerHeight) step(1); }, 5000);
     return () => window.clearInterval(t);
   }, [paused, items.length, step]);
 
@@ -37,7 +37,7 @@ export function UpcomingCarousel({ items }: { items: UpcomingItem[] }) {
             <Link href={`/shop/${p.slug}`} className="group block rounded-[1.6rem] border border-gold/25 bg-noir/60 p-2 transition-[transform,border-color] duration-500 hover:-translate-y-1 hover:border-gold/60">
               <div className="relative aspect-[4/5] overflow-hidden rounded-[1.2rem] bg-noir">
                 {p.image ? (
-                  <Image quality={90} src={p.image.url} alt={p.name} fill sizes="320px" className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105" style={{ objectPosition: p.image.fit }} />
+                  <Image quality={72} src={p.image.url} alt={p.name} fill sizes="(min-width: 1024px) 320px, (min-width: 640px) 300px, 72vw" className="object-cover transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105" style={{ objectPosition: p.image.fit }} />
                 ) : (
                   <span className="absolute inset-0 flex items-center justify-center font-display text-6xl italic text-gold/25">S</span>
                 )}

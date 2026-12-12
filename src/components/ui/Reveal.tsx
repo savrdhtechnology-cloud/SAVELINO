@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { useMotionStyle } from "@/components/site/Motion";
 
@@ -15,14 +15,15 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Fades and lifts content into view once. No-op motion for reduced-motion users. */
 export function Reveal({ children, delay = 0, y = 28, className }: RevealProps) {
-  const reduce = useMotionStyle() === "still";
+  const motionStyle = useMotionStyle();
+  const reduce = useReducedMotion() || motionStyle === "still";
   return (
     <motion.div
       className={className}
-      initial={reduce ? { opacity: 1 } : { opacity: 0, y }}
+      initial={reduce ? false : { opacity: 1, y: Math.min(y, 8) }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -12% 0px" }}
-      transition={{ duration: reduce ? 0 : 1.1, delay: reduce ? 0 : delay, ease: EASE }}
+      transition={{ duration: reduce ? 0 : 0.28, delay: reduce ? 0 : Math.min(delay, 0.12), ease: EASE }}
     >
       {children}
     </motion.div>
@@ -31,7 +32,8 @@ export function Reveal({ children, delay = 0, y = 28, className }: RevealProps) 
 
 /** Image reveal: a noir curtain lifts away while the image settles from a slight zoom. */
 export function ImageReveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const reduce = useMotionStyle() === "still";
+  const motionStyle = useMotionStyle();
+  const reduce = useReducedMotion() || motionStyle === "still";
   return (
     <div className={`relative overflow-hidden ${className ?? ""}`}>
       <motion.div
