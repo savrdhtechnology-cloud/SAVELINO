@@ -45,6 +45,8 @@ export default function CatalogueDraftsPage() {
             product_id: product.slug,
             url: `/products/designer-drafts/${product.slug}/0${position + 1}-${view}.webp`,
             position,
+            width: position === 0 ? 900 : 724,
+            height: position === 0 ? 1125 : 724,
             kind: "photo",
           }));
           return (
