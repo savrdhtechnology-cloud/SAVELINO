@@ -63,7 +63,7 @@ export const getLiveProducts = unstable_cache(
     if (error) console.error("[catalog] products", error.message);
     return ((data as Product[] | null) ?? []).map(sortImages);
   },
-  ["live-products-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["live-products-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -75,7 +75,7 @@ export const getLiveProduct = unstable_cache(
     if (error) console.error("[catalog] product", error.message);
     return data ? sortImages(data as Product) : null;
   },
-  ["live-product-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["live-product-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -88,7 +88,7 @@ export const getUpcomingProducts = unstable_cache(
     if (error) console.error("[catalog] upcoming", error.message);
     return ((data as Product[] | null) ?? []).map(sortImages);
   },
-  ["upcoming-products-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["upcoming-products-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );
 
@@ -100,6 +100,6 @@ export const getUpcomingProduct = unstable_cache(
     if (error) console.error("[catalog] upcoming product", error.message);
     return data ? sortImages(data as Product) : null;
   },
-  ["upcoming-product-v7", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
+  ["upcoming-product-v8", process.env.SAVLINO_CATALOG_REVIEW ?? "", process.env.VERCEL_ENV ?? "", process.env.VERCEL_GIT_COMMIT_REF ?? ""],
   { tags: [CATALOG_TAG], revalidate: 120 },
 );

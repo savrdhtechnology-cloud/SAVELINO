@@ -9,7 +9,7 @@ Run `supabase/migrations/009_catalog_review_drafts.sql` on the preview database 
 | Rani Pink Pearl Scallop | Check the supplied neckline, deep back and pearl sleeves against the original. |
 | Mirror Work Multicolour | Verify the multicolour pattern and neckline against the garment. The preview includes a generated model portrait based on the supplied front view. |
 | Peacock Blue Gold Tassel | Replace the supplied sleeved concept with a sleeveless garment matching the gold shoulder tassels and back cord on the existing listing. |
-| Crimson Blossom | Obtain a model view and confirm the floral print. |
+| Crimson Blossom | The supplied front view leads the Coming Soon card and the gallery includes all four supplied views. |
 | Peacock Blue Floral Embroidered, Ivory Mirror Work, Maroon Floral Embroidered | Obtain full-resolution individual photos. Verify fabric and compare the maroon motif with Crimson Gold before keeping both. |
 | Royal Pink Embroidered, Crimson Gold Embroidered, Magenta Mirror Work | Verify the front concept and obtain model, back and side views. |
 

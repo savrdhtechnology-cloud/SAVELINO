@@ -22,10 +22,10 @@ inserted_products as (
 ),
 draft_photos(slug, url, position, width, height) as (
   values
-    ('crimson-blossom', '/products/catalog-review/crimson-blossom/01-front.webp', 0, 800, 951),
-    ('crimson-blossom', '/products/catalog-review/crimson-blossom/02-back.webp', 1, 800, 951),
-    ('crimson-blossom', '/products/catalog-review/crimson-blossom/03-left-angle.webp', 2, 800, 952),
-    ('crimson-blossom', '/products/catalog-review/crimson-blossom/04-right-angle.webp', 3, 800, 952),
+    ('crimson-blossom', '/products/catalog-review/crimson-blossom/01-front.webp', 0, 1122, 1402),
+    ('crimson-blossom', '/products/catalog-review/crimson-blossom/02-back.webp', 1, 1122, 1402),
+    ('crimson-blossom', '/products/catalog-review/crimson-blossom/03-left-angle.webp', 2, 1122, 1402),
+    ('crimson-blossom', '/products/catalog-review/crimson-blossom/04-right-angle.webp', 3, 1122, 1402),
     ('peacock-blue-floral-embroidered', '/products/catalog-review/peacock-blue-floral-embroidered/01-model.webp', 0, 378, 250),
     ('peacock-blue-floral-embroidered', '/products/catalog-review/peacock-blue-floral-embroidered/02-front.webp', 1, 378, 250),
     ('peacock-blue-floral-embroidered', '/products/catalog-review/peacock-blue-floral-embroidered/03-angle.webp', 2, 378, 250),

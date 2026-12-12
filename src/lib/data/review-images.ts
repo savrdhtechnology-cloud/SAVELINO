@@ -1,6 +1,12 @@
 import type { ProductImage } from "./types";
 
 const REVIEW_PHOTOS: Record<string, ReadonlyArray<readonly [file: string, width: number, height: number]>> = {
+  "crimson-blossom": [
+    ["01-front.webp", 1122, 1402],
+    ["02-back.webp", 1122, 1402],
+    ["03-left-angle.webp", 1122, 1402],
+    ["04-right-angle.webp", 1122, 1402],
+  ],
   "rani-pink-pearl-scallop-blouse": [
     ["model-cover.webp", 880, 1100],
     ["01-front.webp", 1100, 733],
