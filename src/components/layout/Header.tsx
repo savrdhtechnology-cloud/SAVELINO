@@ -45,7 +45,7 @@ export function Header({
       initial={reduce ? false : { y: -40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 1.2, delay: 0.2, ease: EASE }}
-      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-700 ${
+      className={`storefront-header fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-700 ${
         scrolled || open
           ? "border-b border-gold/15 bg-noir/90 backdrop-blur-md"
           : "border-b border-transparent bg-gradient-to-b from-noir/70 to-transparent"
@@ -59,7 +59,7 @@ export function Header({
           ))}
         </nav>
 
-        <Link href="/" aria-label="SAVLINO home" className="flex shrink-0 items-center lg:justify-center">
+        <Link href="/" aria-label="SAVLINO home" className="storefront-logo flex shrink-0 items-center lg:justify-center">
           <Logo
             height={scrolled ? 56 : 68}
             priority
