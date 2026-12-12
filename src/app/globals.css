@@ -935,3 +935,43 @@ textarea {
 @media(max-width:767px) {
   .editorial-home .cin-hero > div.relative { min-height: 76svh; padding-top: max(38svh,calc(var(--header-h) + 2rem)); }
 }
+
+/* Shared Royal Cinema storefront — ivory content, wine navigation, gold artwork. */
+.editorial-home > .storefront-header {
+  --color-noir: #390711;
+  --color-ivory: #fff5e6;
+  --color-gold: #e6bc65;
+  --color-gold-light: #f3d18b;
+  background: linear-gradient(100deg,#390711,#650d20 50%,#390711);
+  border-bottom: 1px solid #c39a5266;
+  color: #fff5e6;
+  color-scheme: dark;
+}
+.editorial-home .storefront-logo img { filter: drop-shadow(0 2px 5px #0006); }
+.editorial-home .storefront-header [data-studio="announcement"] { background: #300610; }
+.editorial-inner > main { background: #fbf4e8; color: #42101a; }
+.editorial-inner .storefront-intro {
+  background: linear-gradient(100deg,#390711e8,#650d20c4,#390711a8), url('/collections/royal-noir-hero.webp') center 35% / cover;
+  --color-ivory: #fff5e6;
+  --color-gold: #e6bc65;
+  --color-gold-light: #f3d18b;
+  padding-block: clamp(2.75rem,6vw,5rem);
+}
+.editorial-inner .storefront-intro > div[aria-hidden] { display:none; }
+.editorial-home .cin-hero {
+  margin-top: calc(var(--header-h) + var(--announce-h,0px));
+  min-height: clamp(480px,70svh,760px) !important;
+}
+.editorial-home .cin-hero > div.relative {
+  min-height: clamp(480px,70svh,760px);
+  padding-top: 2.5rem;
+  padding-bottom: 5rem;
+}
+.editorial-home .cin-hero img { object-position: 72% 38%; }
+.editorial-home .cin-hero .savlino-btn { border-radius: 999px; }
+.editorial-home .cin-hero .cin-shimmer { color: #f0c978; }
+.editorial-home .cin-hero + section { max-width: 1100px; }
+@media(max-width:767px) {
+  .editorial-home .cin-hero > div.relative { min-height: 76svh; padding-top: 40svh; padding-bottom: 4.5rem; }
+  .editorial-home .cin-hero img { object-position: 65% 20%; }
+}
