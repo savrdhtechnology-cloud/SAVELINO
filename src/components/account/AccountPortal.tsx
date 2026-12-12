@@ -110,10 +110,10 @@ function AuthForms({ db }: { db: Client }) {
   }
 
   return (
-    <div className="grid md:min-h-[640px] md:grid-cols-2">
+    <div className="editorial-account-login grid md:min-h-[640px] md:grid-cols-2">
       <div className="relative hidden overflow-hidden md:block">
         <Image src={images.heritage} alt="" fill sizes="50vw" className="object-cover object-[30%_20%]" priority />
-        <div className="absolute inset-0 bg-gradient-to-t from-noir via-noir/15 to-transparent" />
+        <div className="editorial-account-overlay absolute inset-0 bg-gradient-to-t from-noir via-noir/15 to-transparent" />
       </div>
       <div className="flex flex-col justify-center gap-5 px-5 py-8 md:px-10 lg:px-14">
         <div className="mx-auto w-full max-w-sm text-center">
@@ -157,7 +157,7 @@ function AuthForms({ db }: { db: Client }) {
 
         <div className="mx-auto grid w-full max-w-sm grid-cols-2 gap-2.5">
           {PERKS.map(([t]) => (
-            <div key={t} className="flex items-center gap-2 rounded-xl border border-gold/20 bg-[linear-gradient(160deg,rgba(101,13,32,0.25),rgba(10,7,9,0.4))] px-3 py-2.5">
+            <div key={t} className="editorial-account-benefit flex items-center gap-2 rounded-xl border border-gold/20 bg-[linear-gradient(160deg,rgba(101,13,32,0.25),rgba(10,7,9,0.4))] px-3 py-2.5">
               <span aria-hidden className="h-1.5 w-1.5 shrink-0 rotate-45 bg-gold" />
               <span className="text-[0.76rem] leading-tight text-ivory/85">{t}</span>
             </div>
