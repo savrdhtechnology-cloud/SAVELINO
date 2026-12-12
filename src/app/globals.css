@@ -1182,3 +1182,9 @@ textarea {
  .editorial-home .editorial-account-login { margin:8px auto 20px; padding:0 8px; gap:0; }
  .editorial-home .editorial-account-login form { padding:16px; }
 }
+
+.editorial-home .storefront-buy-cta { background:#650d20; color:#fff8eb; font-weight:650; letter-spacing:.12em; min-height:48px; }
+.editorial-home .storefront-buy-cta:is(:hover,:focus-visible) { background:#390711; color:#fff8eb; }
+.editorial-home .storefront-bag-cta { color:#650d20; border-color:#a77b39; font-weight:650; letter-spacing:.12em; min-height:48px; }
+.editorial-home .storefront-bag-cta:is(:hover,:focus-visible) { background:#e6bc65; color:#390711; }
+.editorial-home .storefront-buy-cta:focus-visible,.editorial-home .storefront-bag-cta:focus-visible { outline:2px solid #96702f; outline-offset:3px; }
