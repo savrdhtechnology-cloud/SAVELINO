@@ -20,3 +20,9 @@ Before publishing, confirm the garment and use four separate high-resolution pho
 The review branch serves the two draft galleries at `/studio/catalog-drafts`. Each references the model portrait followed by front, back and side views. The hanger views are AI product illustrations aligned to the supplied front reference and carry the existing SAVLINO brand lockup. Confirm both sets against the actual garments, particularly the crimson material and embroidery, before publication.
 
 Apply `supabase/migrations/010_designer_blouse_drafts.sql` to the preview database once its Designer Blouses category exists. It creates the two draft rows and their photo galleries without changing any existing slug. The supplied prices are ₹3,299 and ₹3,499. S, M, L and XL are proposed sizes. Confirm sizes, fabric, inventory and dispatch dates before publication.
+
+## Floral V-neck drafts
+
+Four additional draft galleries are included on the same review page. The supplied front references guide the black, magenta, royal blue and emerald concepts. Each has a model portrait and three branded hanger views. Back construction is illustrative because the references show only the front. ₹3,299 is the proposed price for each draft, based on the existing embroidered-blouse range.
+
+Use `supabase/migrations/011_floral_v_neck_drafts.sql` to add these four records to a preview catalogue with the Designer Blouses category. Verify material, sizing and back construction against the physical garments before publication.

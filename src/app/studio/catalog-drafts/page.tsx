@@ -24,6 +24,34 @@ const drafts = [
     description: "Gold floral embroidery, a decorative sweetheart neckline, embellished sleeves and hem, and a tassel tie.",
     colour: "Royal blue",
   },
+  {
+    slug: "noir-floral-v-neck",
+    name: "Noir Floral V-Neck",
+    price: 3299,
+    description: "Gold floral embroidery, a deep V-neck and short puff sleeves.",
+    colour: "Black",
+  },
+  {
+    slug: "magenta-floral-v-neck",
+    name: "Magenta Floral V-Neck",
+    price: 3299,
+    description: "Gold floral embroidery, a deep V-neck and short puff sleeves.",
+    colour: "Magenta",
+  },
+  {
+    slug: "sapphire-floral-v-neck",
+    name: "Sapphire Floral V-Neck",
+    price: 3299,
+    description: "Gold floral embroidery, a deep V-neck and short puff sleeves.",
+    colour: "Royal blue",
+  },
+  {
+    slug: "emerald-floral-v-neck",
+    name: "Emerald Floral V-Neck",
+    price: 3299,
+    description: "Gold floral embroidery, a deep V-neck and short puff sleeves.",
+    colour: "Emerald green",
+  },
 ];
 
 export default function CatalogueDraftsPage() {
@@ -45,8 +73,8 @@ export default function CatalogueDraftsPage() {
             product_id: product.slug,
             url: `/products/designer-drafts/${product.slug}/0${position + 1}-${view}.webp`,
             position,
-            width: position === 0 ? 900 : 724,
-            height: position === 0 ? 1125 : 724,
+            width: position === 0 ? 900 : product.slug.endsWith("-v-neck") ? 768 : 724,
+            height: position === 0 ? 1125 : product.slug.endsWith("-v-neck") ? 768 : 724,
             kind: "photo",
           }));
           return (
