@@ -95,7 +95,7 @@ export function ProductGallery({ product }: { product: Pick<Product, "name" | "i
             <button type="button" onClick={() => setZoom(false)} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/50 text-xl text-gold hover:bg-gold hover:text-noir">×</button>
           </div>
           <div className="relative min-h-0 flex-1" onClick={(e) => e.stopPropagation()}>
-            <Image quality={80} alt={product.name} fill sizes="100vw" className="object-contain" />
+            <Image quality={80} src={img.url} alt={product.name} fill sizes="100vw" className="object-contain" />
             {shown.length > 1 && (
               <>
                 <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gold/50 bg-noir/70 text-2xl text-gold hover:bg-gold hover:text-noir">‹</button>
