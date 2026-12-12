@@ -31,11 +31,11 @@ import type { Product } from "@/lib/data/types";
 type Props = { searchParams?: Promise<{ theme?: string }> };
 
 export default async function Home({ searchParams }: Props) {
-  const settings = await getSiteSettings();
+  const [settings, categories, upcomingAll, liveAll] = await Promise.all([getSiteSettings(), getVisibleCategories(), getUpcomingProducts(), getLiveProducts()]);
   // Appearance Studio → Website themes previews an unsaved pick with ?theme=, same pattern as hero presets.
   const { theme: themeParam } = (await searchParams) ?? {};
   const siteTheme: SiteThemeId = SITE_THEMES.includes(themeParam as SiteThemeId) ? (themeParam as SiteThemeId) : settings.layout.theme;
-  const enabled = resolveCategories(await getVisibleCategories());
+  const enabled = resolveCategories(categories);
   const enabledSlugs = enabled.map((c) => c.slug);
   const visibleSections = new Set(settings.sections.filter((s) => s.visible).map((s) => s.id));
   // Blouses have their own homepage sections; the collections section lists the rest (or everything if those are hidden).
@@ -43,8 +43,8 @@ export default async function Home({ searchParams }: Props) {
   const collectionItems = enabled.filter((c) => !(ownSection[c.slug] && visibleSections.has(ownSection[c.slug])));
   const enabledSet = new Set(enabledSlugs);
   const visibleIds = new Set(enabled.map((c) => c.id));
-  const upcoming = (await getUpcomingProducts()).filter((p) => !p.category_id || visibleIds.has(p.category_id));
-  const liveProducts = (await getLiveProducts()).filter((p) => p.category_id && visibleIds.has(p.category_id));
+  const upcoming = upcomingAll.filter((p) => !p.category_id || visibleIds.has(p.category_id));
+  const liveProducts = liveAll.filter((p) => p.category_id && visibleIds.has(p.category_id));
   const featuredPool = new Map([...liveProducts, ...upcoming].map((p) => [p.id, p]));
   const featured = settings.featuredProductIds.map((id) => featuredPool.get(id)).filter((p): p is Product => Boolean(p));
   const designerBlousesId = enabled.find((c) => c.slug === "designer-blouses")?.id;
