@@ -102,7 +102,7 @@ export default async function Home({ searchParams }: Props) {
         {cinema ? (
           <>
             <CinematicHero content={settings.hero} editorial />
-            <EditorialCategories items={enabled.map((c) => ({ slug: c.slug, title: c.title, kicker: c.kicker, image: c.image, href: `/collections/${c.slug}` }))} />
+            <EditorialCategories products={[...new Map([...featured.filter(p => liveProducts.some(l => l.id === p.id)), ...[...liveProducts].sort((a,b)=>b.price-a.price)].map(p=>[p.id,p])).values()]} items={enabled.map((c) => ({ slug: c.slug, title: c.title, kicker: c.kicker, image: c.image, href: `/collections/${c.slug}` }))} />
             {visibleSections.has("shop") && <EditorialCollection products={liveProducts} />}
             {(visibleSections.has("heritage") || visibleSections.has("craftsmanship")) && <EditorialStory />}
             <EditorialBenefits custom={visibleSections.has("custom-stitching")} />
