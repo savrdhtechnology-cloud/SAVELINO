@@ -52,8 +52,8 @@ export function Header({
       }`}
     >
       {announcement && <AnnouncementBar text={announcement.text} href={announcement.href} />}
-      <div className="mx-auto flex h-[var(--header-h)] max-w-[1440px] items-center justify-between px-5 md:px-10">
-        <nav aria-label="Primary" className="hidden flex-1 items-center gap-8 lg:flex">
+      <div className="mx-auto flex h-[var(--header-h)] max-w-[1440px] items-center justify-between px-3 sm:px-5 md:px-10">
+        <nav aria-label="Primary" className="hidden flex-1 items-center gap-5 lg:flex xl:gap-8">
           {primaryNav.slice(0, 3).map((item) => (
             <NavLink key={item.href} {...item} />
           ))}
