@@ -100,7 +100,7 @@ export default async function Home({ searchParams }: Props) {
       <main id="main" data-site-theme={siteTheme}>
         {cinema ? (
           <>
-            <CinematicHero content={settings.hero} />
+            <CinematicHero content={settings.hero} editorial />
             <EditorialCategories items={enabled.map((c) => ({ slug: c.slug, title: c.title, kicker: c.kicker, image: c.image, href: `/collections/${c.slug}` }))} />
             {visibleSections.has("shop") && <EditorialCollection products={liveProducts} />}
             {(visibleSections.has("heritage") || visibleSections.has("craftsmanship")) && <EditorialStory />}
