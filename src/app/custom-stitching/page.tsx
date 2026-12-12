@@ -112,10 +112,10 @@ export default async function CustomStitchingPage() {
           <ol className="mt-6 divide-y divide-gold/10 border-y border-gold/15">
             {measurements.map((m, i) => (
               <li key={m.name}>
-                <Reveal delay={Math.min(i * 0.04, 0.3)} y={14} className="grid grid-cols-[2rem_8rem_1fr] items-baseline gap-3 py-3 md:grid-cols-[2.5rem_10rem_1fr]">
+                <Reveal delay={Math.min(i * 0.04, 0.3)} y={14} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-baseline gap-2 py-3 md:grid-cols-[2.5rem_10rem_1fr]">
                   <span className="font-display italic text-gold">{String(i + 1).padStart(2, "0")}</span>
                   <span className="text-[0.85rem] font-medium uppercase tracking-[0.14em] text-ivory">{m.name}</span>
-                  <span className="text-[0.9rem] leading-snug text-ivory/70">{m.how}</span>
+                  <span className="col-start-2 text-[0.9rem] leading-snug text-ivory/70 md:col-start-3">{m.how}</span>
                 </Reveal>
               </li>
             ))}
@@ -189,7 +189,7 @@ export default async function CustomStitchingPage() {
 
       <section className="mx-auto my-16 max-w-[1100px] px-5 md:px-10">
         <Reveal>
-          <div className="editorial-wine-panel grid items-center gap-6 border border-gold/30 bg-burgundy-deep/70 p-7 md:grid-cols-[1fr_auto] md:p-10">
+          <div className="editorial-wine-panel grid items-center gap-6 border border-gold/30 bg-burgundy-deep/70 p-7 lg:grid-cols-[1fr_auto] md:p-10">
             <div>
               <h2 className="font-display text-2xl uppercase tracking-[0.1em] text-ivory md:text-3xl">Need help taking measurements?</h2>
               <p className="mt-2 max-w-xl text-[0.95rem] text-ivory/75">Our team is here to guide you — use the detailed guide above, or get one-on-one assistance.</p>
