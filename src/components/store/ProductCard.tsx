@@ -87,9 +87,9 @@ export function BagIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
 
 export function ProductGrid({ products }: { products: Product[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-7 xl:grid-cols-4">
+    <ul className="flex flex-wrap justify-center gap-x-3 gap-y-7 md:gap-x-5">
       {products.map((p, i) => (
-        <li key={p.id} className="min-w-0">
+        <li key={p.id} className="min-w-0 w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.85rem)] lg:w-[calc(25%-1rem)] xl:w-[calc(20%-1rem)] max-w-[310px]">
           <ProductCard product={p} priority={i < 4} />
         </li>
       ))}
