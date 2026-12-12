@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -68,6 +68,7 @@ function AuthForms({ db }: { db: Client }) {
   const router = useRouter();
   const params = useSearchParams();
   const [mode, setMode] = useState<"in" | "up" | "reset">("in");
+  const reduceMotion = useReducedMotion();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -110,19 +111,20 @@ function AuthForms({ db }: { db: Client }) {
   }
 
   return (
-    <div className="editorial-account-login grid md:min-h-[640px] md:grid-cols-2">
+    <div className="editorial-account-login grid md:grid-cols-[0.9fr_1.1fr]">
       <div className="relative hidden overflow-hidden md:block">
         <Image src={images.heritage} alt="" fill sizes="50vw" className="object-cover object-[30%_20%]" priority />
-        <div className="editorial-account-overlay absolute inset-0 bg-gradient-to-t from-noir via-noir/15 to-transparent" />
+        <div className="editorial-account-overlay absolute inset-0" />
+        <motion.div initial={reduceMotion ? false : {opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:reduceMotion?0:0.45}} className="editorial-account-story absolute inset-x-0 bottom-0 p-8 lg:p-10"><p className="text-xs uppercase tracking-[.22em] text-[#edcc89]">The SAVLINO experience</p><h2 className="mt-3 font-display text-3xl text-[#fff5e6]">Elegance, made personal.</h2><p className="mt-2 text-sm text-[#fff5e6]">Discover your favourite designs and manage your orders in one place.</p></motion.div>
       </div>
-      <div className="flex flex-col justify-center gap-5 px-5 py-8 md:px-10 lg:px-14">
-        <div className="mx-auto w-full max-w-sm text-center">
+      <div className="flex flex-col justify-center gap-3 px-4 py-5 md:px-8">
+        <motion.div key={mode} initial={reduceMotion ? false : {opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:reduceMotion?0:0.22}} className="mx-auto w-full max-w-md text-center">
           <p className="eyebrow">Customer portal</p>
           <h1 className="mt-1.5 font-display text-2xl text-ivory md:text-[1.9rem]">{mode === "up" ? "Create your account" : "Sign in to SAVLINO"}</h1>
           <p className="mt-1.5 text-[0.82rem] text-ivory/60">Track your orders and manage custom blouse requests.</p>
-        </div>
+        </motion.div>
 
-        <form onSubmit={submit} className="mx-auto w-full max-w-sm rounded-2xl border border-gold/25 bg-noir-soft p-5">
+        <form onSubmit={submit} className="mx-auto w-full max-w-md rounded-2xl border border-gold/25 bg-noir-soft p-4">
           <div className="mb-4 flex gap-2 text-[0.7rem] uppercase tracking-[0.2em]">
             {(["in", "up"] as const).map((m) => (
               <button key={m} type="button" onClick={() => { setMode(m); setError(""); setInfo(""); }} className={`flex-1 rounded-full border px-3 py-2 transition-colors ${mode === m || (mode === "reset" && m === "in") ? "border-gold bg-gold text-noir" : "border-gold/30 text-ivory/75 hover:border-gold"}`}>
@@ -130,14 +132,14 @@ function AuthForms({ db }: { db: Client }) {
               </button>
             ))}
           </div>
-          <div className="space-y-3">
+          <div className={`grid gap-3 ${mode === "up" ? "sm:grid-cols-2" : ""}`}>
             {mode === "up" && (
               <>
                 <label className="block"><span className={label}>Full name</span><input name="name" required autoComplete="name" className={input} /></label>
                 <label className="block"><span className={label}>Mobile number</span><input name="phone" type="tel" inputMode="tel" required autoComplete="tel" placeholder="10-digit mobile" className={input} /></label>
               </>
             )}
-            <label className="block"><span className={label}>Email</span><input name="email" type="email" required autoComplete="email" className={input} /></label>
+            <label className="block sm:col-span-full"><span className={label}>Email</span><input name="email" type="email" required autoComplete="email" className={input} /></label>
             {mode !== "reset" && (
               <label className="block"><span className={label}>Password</span><input name="password" type="password" required minLength={8} autoComplete={mode === "up" ? "new-password" : "current-password"} className={input} /></label>
             )}
@@ -155,7 +157,7 @@ function AuthForms({ db }: { db: Client }) {
           )}
         </form>
 
-        <div className="mx-auto grid w-full max-w-sm grid-cols-2 gap-2.5">
+        <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-2">
           {PERKS.map(([t]) => (
             <div key={t} className="editorial-account-benefit flex items-center gap-2 rounded-xl border border-gold/20 bg-[linear-gradient(160deg,rgba(101,13,32,0.25),rgba(10,7,9,0.4))] px-3 py-2.5">
               <span aria-hidden className="h-1.5 w-1.5 shrink-0 rotate-45 bg-gold" />
