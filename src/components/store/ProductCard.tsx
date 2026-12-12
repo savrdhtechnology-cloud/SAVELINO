@@ -31,7 +31,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
                   alt=""
                   fill
                   sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw"
-                  className="object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100"
+                  className="product-secondary-photo object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100"
                   style={{ objectPosition: fit }}
                 />
               )}
@@ -48,13 +48,13 @@ export function ProductCard({ product, priority }: { product: Product; priority?
               </span>
             )
           )}
-          <span className="absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-burgundy/95 py-2.5 text-[0.74rem] font-medium uppercase tracking-[0.25em] text-ivory opacity-0 shadow-lg backdrop-blur transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+          <span className="product-tile-cta absolute inset-x-2 bottom-2 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-burgundy/95 py-2.5 text-[0.74rem] font-medium uppercase tracking-[0.08em] md:tracking-[0.25em] text-ivory opacity-0 shadow-lg backdrop-blur transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
             <BagIcon /> {upcoming ? "Pre-order" : "Shop now"}
           </span>
         </div>
       </div>
       <div className="mt-4 px-1">
-        <h3 className="font-display text-xl leading-tight text-ivory transition-colors group-hover:text-gold md:text-2xl">{product.name}</h3>
+        <h3 className="font-display text-base leading-tight text-ivory transition-colors group-hover:text-gold md:text-2xl">{product.name}</h3>
         {product.subtitle && <p className="mt-1 line-clamp-1 text-[0.8rem] text-ivory/70">{product.subtitle}</p>}
         {upcoming && product.expected_at && <p className="mt-1 text-[0.72rem] uppercase tracking-[0.18em] text-gold/80">Expected {expectedLabel(product.expected_at)}</p>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -87,9 +87,9 @@ export function BagIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
 
 export function ProductGrid({ products }: { products: Product[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 md:gap-x-7 xl:grid-cols-4">
+    <ul className="flex flex-wrap justify-center gap-x-3 gap-y-7 md:gap-x-5">
       {products.map((p, i) => (
-        <li key={p.id}>
+        <li key={p.id} className="min-w-0 w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.85rem)] lg:w-[calc(25%-1rem)] xl:w-[calc(20%-1rem)] max-w-[310px]">
           <ProductCard product={p} priority={i < 4} />
         </li>
       ))}
@@ -99,6 +99,6 @@ export function ProductGrid({ products }: { products: Product[] }) {
 
 /** "22 Nov" style date for pre-order pieces. */
 export function expectedLabel(iso: string) {
-  const d = new Date(`${iso}T00:00:00`);
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso.trim()) ? `${iso.trim()}T00:00:00` : iso.trim());
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }

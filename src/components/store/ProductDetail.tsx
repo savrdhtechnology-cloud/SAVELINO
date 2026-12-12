@@ -9,7 +9,6 @@ import { addToBag, openBag, replaceBag } from "@/lib/store/cart";
 import { inr, type Product, type ProductImage } from "@/lib/data/types";
 import { BagIcon } from "./ProductCard";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 const ColorCtx = createContext<{ color: string; setColor: (c: string) => void }>({ color: "", setColor: () => undefined });
 
@@ -39,8 +38,8 @@ export function ProductGallery({ product }: { product: Product }) {
   const key = shown.map((i) => i.id).join("|");
   useEffect(() => setActive(0), [key]);
   const img = shown[active] ?? shown[0];
-  const ratio = img?.width && img?.height ? img.width / img.height : 4 / 5;
-  const step = useCallback((n: number) => setActive((a) => (a + n + shown.length) % shown.length), [shown.length]);
+  const ratio = 4 / 5;
+  const step = useCallback((n: number) => { if (shown.length) setActive((a) => (a + n + shown.length) % shown.length); }, [shown.length]);
 
   useEffect(() => {
     if (!zoom) return;
@@ -61,15 +60,13 @@ export function ProductGallery({ product }: { product: Product }) {
     <div>
       <div className="relative mx-auto overflow-hidden rounded-2xl border border-gold/30 bg-noir-soft p-1.5" style={{ width: `min(100%, calc(76svh * ${ratio}))` }}>
         <button type="button" onClick={() => img && setZoom(true)} aria-label="Open photo full screen" className="relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-noir" style={{ aspectRatio: String(ratio) }}>
-          <AnimatePresence mode="wait">
-            {img ? (
-              <motion.div key={img.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease: EASE }} className="absolute inset-0">
-                <Image quality={90} src={img.url} alt={product.name} fill priority sizes="(min-width: 1024px) 58vw, 100vw" className="object-contain" />
-              </motion.div>
+          {img ? (
+              <div className="absolute inset-0">
+                <Image quality={85} src={img.url} alt={product.name} fill priority sizes="(min-width: 1024px) 58vw, 100vw" className="object-contain" />
+              </div>
             ) : (
               <span className="absolute inset-0 flex items-center justify-center font-display text-7xl italic text-gold/25">S</span>
             )}
-          </AnimatePresence>
         </button>
         {shown.length > 1 && (
           <>
@@ -80,7 +77,7 @@ export function ProductGallery({ product }: { product: Product }) {
         )}
       </div>
       {shown.length > 1 && (
-        <ul className="mt-2 flex justify-center gap-2 overflow-x-auto pb-1">
+        <ul className="mt-2 flex justify-start gap-2 overflow-x-auto pb-1">
           {shown.map((im, i) => (
             <li key={im.id} className="shrink-0">
               <button type="button" onClick={() => setActive(i)} aria-label={`Photo ${i + 1}`} className={`relative block h-16 w-16 overflow-hidden rounded-lg border transition-colors md:h-[4.5rem] md:w-[4.5rem] ${i === active ? "border-gold" : "border-gold/20 hover:border-gold/60"}`}>
@@ -153,6 +150,9 @@ export function FeatureBadges({ features }: { features: string[] }) {
 export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: string }) {
   const router = useRouter();
   const preorder = product.status === "upcoming";
+  const rawDate = product.expected_at?.trim();
+  const expectedDate = rawDate ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate + "T00:00:00" : rawDate) : null;
+  const expectedText = expectedDate && Number.isFinite(expectedDate.getTime()) ? expectedDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }) : "";
   const { color, setColor } = useContext(ColorCtx);
   const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
   const [qty, setQty] = useState(1);
@@ -259,12 +259,12 @@ export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: stri
         <div className="space-y-3">
           <p className="rounded-2xl border border-gold/25 bg-gold/5 p-4 text-sm leading-relaxed text-ivory/75">
             This piece is being stitched now. Pre-order to reserve it
-            {product.expected_at ? ` — expected ${new Date(`${product.expected_at}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}` : ""}. We ship it as soon as it is finished. A pre-order is placed on its own (not together with other items).
+            {expectedText ? ` — expected ${expectedText}` : " — dispatch date to be confirmed"}. We ship it as soon as it is finished. A pre-order is placed on its own (not together with other items).
           </p>
           <button
             type="button"
             onClick={() => add(true)}
-            className="w-full rounded-full bg-burgundy py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-ivory shadow-[0_12px_40px_-12px_var(--color-burgundy)] transition-colors hover:bg-burgundy-deep"
+            className="storefront-buy-cta w-full rounded-full bg-burgundy py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-[#fff5e6] shadow-[0_12px_40px_-12px_var(--color-burgundy)] transition-colors hover:bg-burgundy-deep"
           >
             Pre-order now · {inr(product.price * qty)}
           </button>
@@ -274,14 +274,14 @@ export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: stri
         <button
           type="button"
           onClick={() => add(false)}
-          className="flex items-center justify-center gap-2.5 rounded-full border border-gold/60 py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-gold transition-colors hover:bg-gold hover:text-noir"
+          className="storefront-bag-cta flex items-center justify-center gap-2.5 rounded-full border border-gold/60 py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-gold transition-colors hover:bg-gold hover:text-noir"
         >
           <BagIcon className="h-4 w-4" /> Add to bag
         </button>
         <button
           type="button"
           onClick={() => add(true)}
-          className="rounded-full bg-burgundy py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-ivory shadow-[0_12px_40px_-12px_var(--color-burgundy)] transition-colors hover:bg-burgundy-deep"
+          className="storefront-buy-cta rounded-full bg-burgundy py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-[#fff5e6] shadow-[0_12px_40px_-12px_var(--color-burgundy)] transition-colors hover:bg-burgundy-deep"
         >
           Buy now · {inr(product.price * qty)}
         </button>

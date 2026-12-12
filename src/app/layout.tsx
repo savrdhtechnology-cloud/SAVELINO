@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={fontsHref} />
-        {settings.theme.allowToggle && (
+        {settings.theme.allowToggle && settings.layout.theme !== "cinema" && (
           // Applies a visitor's saved light/dark choice before paint (no flash).
           <script
             dangerouslySetInnerHTML={{
@@ -90,7 +90,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
         <StudioBridge />
-        <SiteEffects {...settings.effects} />
+        <SiteEffects {...settings.effects} cinema={settings.layout.theme === "cinema"} />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-gold focus:px-4 focus:py-2 focus:text-noir"

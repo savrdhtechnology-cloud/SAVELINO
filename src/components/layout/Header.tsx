@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
@@ -19,16 +20,9 @@ export function Header({
   themeToggle?: boolean;
   lightMode?: "light" | "porcelain";
 }) {
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -42,28 +36,28 @@ export function Header({
 
   return (
     <motion.header
-      initial={reduce ? false : { y: -40, opacity: 0 }}
+      initial={false}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 1.2, delay: 0.2, ease: EASE }}
-      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-700 ${
-        scrolled || open
-          ? "border-b border-gold/15 bg-noir/90 backdrop-blur-md"
+      transition={{ duration: 0 }}
+      className={`storefront-header fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-700 ${
+        open
+          ? "border-b border-gold/15 bg-noir"
           : "border-b border-transparent bg-gradient-to-b from-noir/70 to-transparent"
       }`}
     >
       {announcement && <AnnouncementBar text={announcement.text} href={announcement.href} />}
-      <div className="mx-auto flex h-[var(--header-h)] max-w-[1440px] items-center justify-between px-5 md:px-10">
-        <nav aria-label="Primary" className="hidden flex-1 items-center gap-8 lg:flex">
+      <div className="mx-auto flex h-[var(--header-h)] max-w-[1440px] items-center justify-between px-3 sm:px-5 md:px-10">
+        <nav aria-label="Primary" className="hidden flex-1 items-center gap-5 lg:flex xl:gap-8">
           {primaryNav.slice(0, 3).map((item) => (
             <NavLink key={item.href} {...item} />
           ))}
         </nav>
 
-        <Link href="/" aria-label="SAVLINO home" className="flex shrink-0 items-center lg:justify-center">
+        <Link href="/" aria-label="SAVLINO home" className="storefront-logo flex shrink-0 items-center lg:justify-center">
           <Logo
-            height={scrolled ? 56 : 68}
+            height={64}
             priority
-            className="h-auto transition-[width,height] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] max-md:h-[50px]! max-md:w-auto!"
+            className="h-auto transition-none ease-[cubic-bezier(0.22,1,0.36,1)] max-md:h-[50px]! max-md:w-auto!"
           />
         </Link>
 
@@ -72,7 +66,7 @@ export function Header({
             <NavLink key={item.href} {...item} />
           ))}
           {themeToggle && <ThemeToggle lightMode={lightMode} />}
-          <Link href="/account" className="text-[0.74rem] uppercase tracking-[0.3em] text-ivory/80 transition-colors hover:text-gold">Account</Link>
+          <NavLink href="/account" label="Account" />
           <BagButton />
         </div>
 
@@ -154,10 +148,13 @@ export function Header({
 }
 
 function NavLink({ label, href }: { label: string; href: string }) {
+  const pathname = usePathname();
+  const active = pathname === href || pathname.startsWith(href + "/");
   return (
     <Link
       href={href}
-      className="group relative py-2 text-[0.78rem] uppercase tracking-[0.3em] text-ivory/80 transition-colors duration-500 hover:text-gold"
+      aria-current={active ? "page" : undefined}
+      className="storefront-nav-link group relative py-2 text-[0.78rem] uppercase tracking-[0.3em] text-ivory/80 transition-colors duration-500 hover:text-gold"
     >
       {label}
       <span

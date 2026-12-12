@@ -6,6 +6,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Timeline } from "@/components/ui/Timeline";
 import { TiltCard } from "@/components/ui/TiltCard";
 import { PhotoHero } from "@/components/sections/PhotoHero";
+import tailoringPhoto from "@/assets/images/editorial-heritage.webp";
 import { StyleTiles } from "@/components/sections/StyleTiles";
 import { getLiveProducts } from "@/lib/data/catalog-server";
 
@@ -87,7 +88,7 @@ export default async function CustomStitchingPage() {
   const products = await getLiveProducts();
   return (
     <PageShell>
-      <PhotoHero side="left" eyebrow="Custom stitching" title="Your blouse, drafted for you" intro="A guide to the measurements and choices that go into every made-to-measure SAVLINO blouse." product={products.find((p) => p.images.length > 0)}>
+      <PhotoHero side="left" eyebrow="Custom stitching" title="Your blouse, drafted for you" intro="A guide to the measurements and choices that go into every made-to-measure SAVLINO blouse." editorialImage={tailoringPhoto}>
         <div className="flex flex-wrap gap-3">
           <Button href="/contact">Start custom stitching</Button>
           <Button href="#measurements" variant="outline">Measurement guide</Button>
@@ -112,10 +113,10 @@ export default async function CustomStitchingPage() {
           <ol className="mt-6 divide-y divide-gold/10 border-y border-gold/15">
             {measurements.map((m, i) => (
               <li key={m.name}>
-                <Reveal delay={Math.min(i * 0.04, 0.3)} y={14} className="grid grid-cols-[2rem_8rem_1fr] items-baseline gap-3 py-3 md:grid-cols-[2.5rem_10rem_1fr]">
+                <Reveal delay={Math.min(i * 0.04, 0.3)} y={14} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-baseline gap-2 py-3 md:grid-cols-[2.5rem_10rem_1fr]">
                   <span className="font-display italic text-gold">{String(i + 1).padStart(2, "0")}</span>
                   <span className="text-[0.85rem] font-medium uppercase tracking-[0.14em] text-ivory">{m.name}</span>
-                  <span className="text-[0.9rem] leading-snug text-ivory/70">{m.how}</span>
+                  <span className="col-start-2 text-[0.9rem] leading-snug text-ivory/70 md:col-start-3">{m.how}</span>
                 </Reveal>
               </li>
             ))}
@@ -150,12 +151,12 @@ export default async function CustomStitchingPage() {
 
       <section className="mx-auto mt-16 max-w-[1200px] px-5 md:px-10">
         <Heading title="Customisation options" intro="Make it truly yours with a choice for every detail." />
-        <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-6">
+        <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-3">
           {options.map((o, i) => (
             <li key={o.t}>
               <Reveal delay={i * 0.06} y={18} className="h-full">
                 <TiltCard className="h-full rounded-sm">
-                  <div className="h-full border border-gold/25 bg-noir-soft p-4 text-center transition-colors hover:border-gold/70">
+                  <div className="editorial-fabric-card h-full border border-gold/25 bg-noir-soft p-4 text-center transition-colors hover:border-gold/70">
                     <span aria-hidden className="mx-auto mb-3 block h-1.5 w-1.5 rotate-45 bg-gold" />
                     <p className="font-display text-base uppercase tracking-[0.1em] text-ivory">{o.t}</p>
                     <p className="mt-2 text-[0.8rem] leading-snug text-ivory/70">{o.d}</p>
@@ -173,7 +174,7 @@ export default async function CustomStitchingPage() {
           {finishing.map((f, i) => (
             <li key={f.t}>
               <Reveal delay={i * 0.08} y={18}>
-                <div className="h-full border border-gold/25 bg-gradient-to-br from-noir-soft to-burgundy-deep/60 p-6">
+                <div className="editorial-fabric-card h-full border border-gold/25 bg-gradient-to-br from-noir-soft to-burgundy-deep/60 p-6">
                   <p className="font-display text-lg uppercase tracking-[0.1em] text-gold">{f.t}</p>
                   <p className="mt-2 text-[0.92rem] leading-snug text-ivory/75">{f.d}</p>
                 </div>
@@ -189,7 +190,7 @@ export default async function CustomStitchingPage() {
 
       <section className="mx-auto my-16 max-w-[1100px] px-5 md:px-10">
         <Reveal>
-          <div className="grid items-center gap-6 border border-gold/30 bg-burgundy-deep/70 p-7 md:grid-cols-[1fr_auto] md:p-10">
+          <div className="editorial-wine-panel grid items-center gap-6 border border-gold/30 bg-burgundy-deep/70 p-7 lg:grid-cols-[1fr_auto] md:p-10">
             <div>
               <h2 className="font-display text-2xl uppercase tracking-[0.1em] text-ivory md:text-3xl">Need help taking measurements?</h2>
               <p className="mt-2 max-w-xl text-[0.95rem] text-ivory/75">Our team is here to guide you — use the detailed guide above, or get one-on-one assistance.</p>

@@ -92,3 +92,18 @@
 @media (prefers-reduced-motion: reduce) {
   .mainImage, .button { animation: none; transition: none; }
 }
+
+:global(.editorial-inner) .page {
+  --story-bg: #fbf4e8;
+  --story-soft: #f3e5cf;
+  --story-ivory: #42101a;
+  --story-muted: #694d43;
+  --story-gold: #896226;
+  --story-line: #c9aa7566;
+}
+:global(.editorial-inner) .intro { background: linear-gradient(100deg,#390711,#650d20); --story-ivory:#fff5e6; --story-muted:#f2dfcc; --story-gold:#e6bc65; color:var(--story-ivory); }
+:global(.editorial-inner) .studio { background:#fff8eb; }
+:global(.editorial-inner) .status { color:#650d20; }
+:global(.editorial-inner) .button { background:#650d20; color:#fff5e6; border-color:#650d20; border-radius:999px; }
+:global(.editorial-inner) .outline { background:transparent; color:#650d20; }
+:global(.editorial-inner) .enlarge { color:#fff5e6; }

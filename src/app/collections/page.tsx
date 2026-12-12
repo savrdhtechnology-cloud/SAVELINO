@@ -30,7 +30,7 @@ export default async function CollectionsIndexPage() {
     .filter((x) => x.count > 0);
   return (
     <PageShell>
-      <section className="relative isolate overflow-hidden border-b border-gold/30 bg-[#100b08]">
+      <section className="editorial-collection-hero relative isolate overflow-hidden border-b border-gold/30 bg-[#100b08]">
         <div className="relative aspect-[3/2] md:absolute md:inset-0 md:aspect-auto" aria-hidden="true">
           <Image
             src="/collections/royal-noir-hero.webp"
@@ -38,7 +38,7 @@ export default async function CollectionsIndexPage() {
             fill
             priority
             sizes="100vw"
-            className="object-cover object-[88%_35%] md:object-[center_30%]"
+            className="object-cover object-[88%_35%] md:object-[center_12%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#100b08] via-transparent to-transparent md:bg-gradient-to-r md:from-[#100b08] md:via-[#100b08]/20 md:to-transparent" />
         </div>
@@ -88,7 +88,7 @@ export default async function CollectionsIndexPage() {
             <li>
               <Reveal delay={0.1} y={22}>
                 <TiltCard className="rounded-2xl">
-                  <Link href="/custom-stitching" className="group flex h-full min-h-[300px] flex-col justify-end rounded-2xl border border-gold/40 bg-gradient-to-br from-burgundy-deep to-noir p-6 transition-colors hover:border-gold">
+                  <Link href="/custom-stitching" className="editorial-wine-panel group flex h-full min-h-[300px] flex-col justify-end rounded-2xl border border-gold/40 bg-gradient-to-br from-burgundy-deep to-noir p-6 transition-colors hover:border-gold">
                     <p className="text-[0.74rem] uppercase tracking-[0.26em] text-gold-light">Made to measure</p>
                     <h2 className="mt-1 font-display text-2xl text-ivory md:text-3xl">Custom blouse stitching</h2>
                     <p className="mt-2 text-[0.92rem] text-ivory/75">Share your design and measurements — we stitch it for you.</p>

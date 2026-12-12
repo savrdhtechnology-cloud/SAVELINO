@@ -61,9 +61,9 @@ export function SplitHeadline({
       >
         {words.map((word, i) => (
           <Fragment key={`${word}-${i}`}>
-            <span className="inline-block overflow-hidden -mb-[0.1em] pb-[0.22em] pr-[0.06em] align-bottom">
+            <span className="inline-block overflow-hidden pb-[0.12em] pr-[0.06em] align-baseline">
               <motion.span
-                className={`-mb-[0.2em] -mr-[0.08em] inline-block pb-[0.2em] pr-[0.08em] ${wordClassName ?? ""} ${accentWord?.index === i ? accentWord.className : ""}`}
+                className={`inline-block pr-[0.04em] ${wordClassName ?? ""} ${accentWord?.index === i ? accentWord.className : ""}`}
                 variants={{
                   hidden: { y: "110%", rotate: 4, opacity: 0 },
                   show: { y: "0%", rotate: 0, opacity: 1, transition: { duration: reduce ? 0 : 1.1, ease: EASE } },

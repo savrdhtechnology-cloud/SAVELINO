@@ -65,7 +65,7 @@ const POINTS: { icon: CinemaIconName; label: string }[] = [
  * Royal Cinema hero: a full-bleed photo slider. Each slide has its own photograph, copy and colour
  * mood (Hero Studio). Images, text and buttons come from settings — nothing is taken from the shop's products.
  */
-export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
+export function CinematicHero({ content, editorial = false }: { content: SiteSettings["hero"]; editorial?: boolean }) {
   const motionStyle = useMotionStyle();
   const reducedMotion = useReducedMotion();
   const still = motionStyle === "still" || !!reducedMotion;
@@ -122,10 +122,10 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
         if (e.key === "ArrowRight") go(1);
       }}
       className="cin-hero grain relative isolate w-full overflow-hidden"
-      style={{ minHeight: "100svh" }}
+      style={{ minHeight: editorial ? "clamp(440px, 64svh, 720px)" : "100svh" }}
     >
       {/* Photographs: crossfade, with a slow push-in on the one showing */}
-      <motion.div aria-hidden style={{ y: imgY }} className="absolute inset-0 -z-10 bg-noir">
+      <motion.div aria-hidden style={{ y: imgY }} className="editorial-hero-backdrop absolute inset-0 -z-10 bg-noir">
         {slides.map((sl, i) => {
           const on = i === index;
           const src: StaticImageData | string = sl.image || PLACEHOLDERS[i % PLACEHOLDERS.length];
@@ -143,8 +143,8 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
         const look = LOOKS[sl.style] ?? LOOKS.palace;
         return (
           <div key={i} aria-hidden className="pointer-events-none absolute inset-0 -z-[5] transition-opacity duration-[1400ms]" style={{ opacity: i === index ? 1 : 0 }}>
-            <div className="absolute inset-0 hidden md:block" style={{ background: look.overlay }} />
-            <div className="absolute inset-0 md:hidden" style={{ background: look.mobile }} />
+            <div className="absolute inset-0 hidden md:block" style={{ background: editorial ? "linear-gradient(90deg,#590b1bea 0%,#650d20b8 34%,#650d2010 75%,transparent)" : look.overlay }} />
+            <div className="absolute inset-0 md:hidden" style={{ background: editorial ? "linear-gradient(0deg,#390711 0%,#390711 42%,#390711cc 62%,transparent 91%)" : look.mobile }} />
             <div className="cin-sun absolute right-[18%] top-[22%] h-[60vmin] w-[60vmin] rounded-full" style={{ background: `radial-gradient(circle, ${look.glow}, transparent 66%)` }} />
           </div>
         );
@@ -152,8 +152,8 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
       <div aria-hidden className="cin-vignette pointer-events-none absolute inset-0 -z-[4]" />
       <GoldParticles count={22} />
 
-      <div className="relative mx-auto flex min-h-[100svh] max-w-[1440px] flex-col justify-end px-5 pb-24 pt-[max(45svh,calc(var(--header-h)+3rem))] md:justify-center md:px-16 md:pb-16 md:pt-[calc(var(--header-h)+3rem)]">
-        <motion.div style={{ y: textY, opacity: still ? 1 : fade }} className="relative grid max-w-[560px]">
+      <div className={`relative mx-auto flex max-w-[1440px] flex-col justify-end px-5 md:justify-center md:px-16 ${editorial ? "min-h-[76svh] pb-16 pt-[38svh] md:min-h-[clamp(440px,64svh,720px)] md:pt-28 md:pb-16" : "min-h-[100svh] pb-24 pt-[max(45svh,calc(var(--header-h)+3rem))] md:pb-16 md:pt-[calc(var(--header-h)+3rem)]"}`}>
+        <motion.div style={{ y: textY, opacity: editorial || still ? 1 : fade }} className="relative grid max-w-[560px]">
           {slides.map((sl, i) => {
             const on = i === index;
             const look = LOOKS[sl.style] ?? LOOKS.palace;
@@ -193,7 +193,7 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
           })}
         </motion.div>
 
-        <ul className="mt-7 hidden max-w-xl grid-cols-4 gap-4 md:grid">
+        {!editorial && <ul className="mt-7 hidden max-w-xl grid-cols-4 gap-4 md:grid">
           {POINTS.map((p, i) => (
             <li key={p.label} className="flex flex-col items-center gap-2 text-center">
               <span className="cin-icon-ring flex h-11 w-11 items-center justify-center rounded-full text-gold" style={{ animationDelay: `${i * 0.6}s` }}>
@@ -204,7 +204,7 @@ export function CinematicHero({ content }: { content: SiteSettings["hero"] }) {
               </Reveal>
             </li>
           ))}
-        </ul>
+        </ul>}
       </div>
 
       {count > 1 && (

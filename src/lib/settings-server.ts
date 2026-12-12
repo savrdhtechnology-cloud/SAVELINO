@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { getSupabaseEnv } from "@/lib/supabase/env";
@@ -24,10 +25,10 @@ const getStoredSettings = unstable_cache(
 );
 
 /** Public website settings, always in the current shape. */
-export async function getSiteSettings(): Promise<SiteSettings> {
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   try {
     return mergeSettings(await getStoredSettings());
   } catch {
     return DEFAULT_SETTINGS;
   }
-}
+});
