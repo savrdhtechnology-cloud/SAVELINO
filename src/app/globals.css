@@ -1188,3 +1188,10 @@ textarea {
 .editorial-home .storefront-bag-cta { color:#650d20; border-color:#a77b39; font-weight:650; letter-spacing:.12em; min-height:48px; }
 .editorial-home .storefront-bag-cta:is(:hover,:focus-visible) { background:#e6bc65; color:#390711; }
 .editorial-home .storefront-buy-cta:focus-visible,.editorial-home .storefront-bag-cta:focus-visible { outline:2px solid #96702f; outline-offset:3px; }
+
+/* Keep cinema storefront motion inexpensive, with no continuous paint effects. */
+.editorial-home .cin-sun,.editorial-home .cin-shimmer,.editorial-home .cin-icon-ring { animation:none !important; }
+.editorial-home .cin-hero.grain::after { display:none; }
+.editorial-home .cin-arrow { backdrop-filter:none; }
+.editorial-home .editorial-category-list a,.editorial-home .editorial-product-list a { transition-duration:180ms; }
+@media(prefers-reduced-motion:reduce){.editorial-home .cin-hero *{animation:none !important;transition-duration:0s !important;}}
