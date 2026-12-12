@@ -891,3 +891,47 @@ textarea {
   font-family: inherit;
   font-variant-numeric: lining-nums;
 }
+
+/* Ivory editorial homepage, with a self-contained dark cinematic banner and footer. */
+.editorial-home[data-site-theme="cinema"],
+.editorial-home > main[data-site-theme="cinema"] {
+  background: #fbf4e8;
+  color: #42101a;
+  --color-noir: #fbf4e8;
+  --color-noir-soft: #fff8eb;
+  --color-ivory: #42101a;
+  --color-gold: #96702f;
+  --color-gold-light: #a57932;
+  color-scheme: light;
+}
+.editorial-home > header {
+  background: #fff8eb;
+  border-bottom-color: #e5d5bc;
+  color: #42101a;
+}
+.editorial-home .cin-hero {
+  --color-noir: #390711;
+  --color-ivory: #fff5e6;
+  --color-gold: #e5bc65;
+  --color-gold-light: #f3d18b;
+  min-height: clamp(440px, 64svh, 720px) !important;
+  background: #390711;
+}
+.editorial-home .cin-hero > div.relative {
+  min-height: clamp(440px, 64svh, 720px);
+  padding-top: calc(var(--header-h) + 2.5rem);
+  padding-bottom: 4.5rem;
+}
+.editorial-home .cin-hero > div.relative > ul { display: none; }
+.editorial-home footer {
+  --color-noir: #390711;
+  --color-noir-soft: #510917;
+  --color-ivory: #fff5e6;
+  --color-gold: #e5bc65;
+  --color-gold-light: #f3d18b;
+  color: #fff5e6;
+  background: linear-gradient(135deg,#650d20,#390711);
+}
+@media(max-width:767px) {
+  .editorial-home .cin-hero > div.relative { min-height: 76svh; padding-top: max(38svh,calc(var(--header-h) + 2rem)); }
+}
