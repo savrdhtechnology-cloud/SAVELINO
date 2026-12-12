@@ -28,12 +28,12 @@ const REVIEW_PHOTOS: Record<string, ReadonlyArray<readonly [file: string, width:
   ],
 };
 
-/** Candidates from the catalogue handoff, enabled on the review branch and in local checks. */
+/** Approved catalogue galleries for the products in the photo review. */
 export function reviewImagesFor(slug: string, productId: string): ProductImage[] {
   const isReviewDeployment = process.env.VERCEL_ENV === "preview"
     && process.env.VERCEL_GIT_COMMIT_REF === "feat/catalog-photo-review";
   const isLocalReview = !process.env.VERCEL_ENV && process.env.SAVLINO_CATALOG_REVIEW === "1";
-  if (!isReviewDeployment && !isLocalReview) return [];
+  if (process.env.VERCEL_ENV !== "production" && !isReviewDeployment && !isLocalReview) return [];
 
   return (REVIEW_PHOTOS[slug] ?? []).map(([file, width, height], position) => ({
     id: `catalog-review-${slug}-${position}`,
