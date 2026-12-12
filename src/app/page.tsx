@@ -21,33 +21,11 @@ import { ShopSection } from "@/components/sections/ShopSection";
 import { FeaturedProducts } from "@/components/sections/FeaturedProducts";
 import { getLiveProducts, getUpcomingProducts, getVisibleCategories } from "@/lib/data/catalog-server";
 import { UpcomingSection } from "@/components/sections/UpcomingSection";
-import { StyleTiles } from "@/components/sections/StyleTiles";
 import { SITE_THEMES, type SiteThemeId } from "@/lib/settings";
-import { productCover, showcaseProduct } from "@/lib/product-image";
+import { showcaseProduct } from "@/lib/product-image";
 import { CinematicHero } from "@/components/cinema/CinematicHero";
-import { LuxuryCategoryCarousel } from "@/components/cinema/LuxuryCategoryCarousel";
-import { PerspectiveProductCarousel, type ShowcaseItem } from "@/components/cinema/PerspectiveProductCarousel";
-import { StitchingJourney } from "@/components/cinema/StitchingJourney";
-import { TrustFeatures } from "@/components/cinema/TrustFeatures";
+import { EditorialCategories, EditorialCollection, EditorialStory, EditorialBenefits } from "@/components/sections/EditorialHome";
 import type { Product } from "@/lib/data/types";
-
-function showcaseItems(products: Product[]): ShowcaseItem[] {
-  return products.slice(0, 9).map((p) => {
-    const { cover, fit } = productCover(p.images);
-    return {
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      subtitle: p.subtitle,
-      price: p.price,
-      compareAt: p.compare_at_price,
-      sizes: p.sizes,
-      colors: p.colors.map((c) => ({ name: c.name, hex: c.hex })),
-      image: cover ? { url: cover.url, fit } : null,
-      bagImage: cover?.url ?? null,
-    };
-  });
-}
 
 type Props = { searchParams?: Promise<{ theme?: string }> };
 
@@ -114,22 +92,21 @@ export default async function Home({ searchParams }: Props) {
 
   const cinema = siteTheme === "cinema";
   // Royal Cinema replaces the shop grid and the stitching section with its own 3D carousel and journey.
-  const replacedByCinema = new Set<SectionId>(["shop", "custom-stitching"]);
+  const replacedByCinema = new Set<SectionId>(["shop", "custom-stitching", "heritage", "craftsmanship", "collections", "designer-blouses", "ready-made", "showcase", "signature", "lookbook"]);
 
   return (
-    <div data-site-theme={siteTheme}>
+    <div data-site-theme={siteTheme} className={cinema ? "editorial-home" : undefined}>
       <SiteHeader />
       <main id="main" data-site-theme={siteTheme}>
         {cinema ? (
           <>
             <CinematicHero content={settings.hero} />
-            <LuxuryCategoryCarousel items={enabled.map((c) => ({ slug: c.slug, title: c.title, kicker: c.kicker, image: c.image, href: `/collections/${c.slug}` }))} />
-            <StyleTiles products={liveProducts} eyebrow="Fresh designs, timeless appeal" title="New arrivals" intro="Tap a blouse to see all its photos, colours and sizes." />
+            <EditorialCategories items={enabled.map((c) => ({ slug: c.slug, title: c.title, kicker: c.kicker, image: c.image, href: `/collections/${c.slug}` }))} />
+            {visibleSections.has("shop") && <EditorialCollection products={liveProducts} />}
+            {(visibleSections.has("heritage") || visibleSections.has("craftsmanship")) && <EditorialStory />}
+            <EditorialBenefits custom={visibleSections.has("custom-stitching")} />
             <UpcomingSection products={upcoming} />
             <FeaturedProducts products={featured} />
-            {visibleSections.has("shop") && <PerspectiveProductCarousel items={showcaseItems(liveProducts)} />}
-            <TrustFeatures />
-            {visibleSections.has("custom-stitching") && <StitchingJourney />}
           </>
         ) : (
           <>
