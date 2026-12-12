@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={fontsHref} />
-        {settings.theme.allowToggle && (
+        {settings.theme.allowToggle && settings.layout.theme !== "cinema" && (
           // Applies a visitor's saved light/dark choice before paint (no flash).
           <script
             dangerouslySetInnerHTML={{
