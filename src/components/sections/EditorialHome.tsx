@@ -17,10 +17,11 @@ const benefits: { icon: CinemaIconName; title: string }[] = [
   { icon: "needle", title: "Custom stitching" }, { icon: "truck", title: "Pan India delivery" }
 ];
 
-export function EditorialCategories({ items }: { items: CategoryCard[] }) {
-  if (!items.length) return null;
+export function EditorialCategories({ items, products = [] }: { items: CategoryCard[]; products?: Product[] }) {
+  if (!items.length && !products.length) return null;
+  const picks = products.filter(p => p.images.some(img => img.kind !== "creative")).slice(0, 4);
   return <section aria-label="Shop by category" className="relative z-10 mx-auto -mt-5 max-w-[1440px] px-4 md:px-8">
-    <ul className="editorial-category-list flex flex-wrap justify-center gap-x-7 gap-y-5 rounded-3xl bg-[#fff8eb] px-5 py-6 shadow-[0_12px_40px_-25px_#650d20] md:gap-x-10">
+    <ul className="editorial-category-list flex flex-wrap justify-center gap-x-5 gap-y-4 rounded-3xl bg-[#fff8eb] px-4 py-5 shadow-[0_12px_40px_-25px_#650d20] md:gap-x-7">
       {items.map((c,i) => <li key={c.slug} className="w-28 sm:w-32"><Reveal delay={Math.min(i,5)*0.07} y={12}>
         <Link href={c.href} className="group block text-center text-sm font-semibold text-[#42101a]">
           <span className="relative mx-auto mb-3 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] sm:w-28">
@@ -28,6 +29,7 @@ export function EditorialCategories({ items }: { items: CategoryCard[] }) {
           </span>{c.title}
         </Link>
       </Reveal></li>)}
+      {picks.map((p,i) => { const {cover} = productCover(p.images.filter(img => img.kind !== "creative")); return <li key={p.id} className="w-28 sm:w-32"><Reveal delay={Math.min(i,3)*0.06} y={8}><Link href={`/shop/${p.slug}`} className="group block text-center text-sm font-semibold text-[#42101a]"><span className="relative mx-auto mb-2 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] bg-[#f0e4d2] sm:w-28">{cover && <Image src={cover.url} alt={p.name} fill sizes="112px" className="object-cover object-center transition-transform duration-200 motion-safe:group-hover:scale-105"/>}</span><span className="block leading-snug group-hover:text-[#896226]">{p.name}</span><span className="mt-1 block text-xs font-semibold text-[#896226]">{inr(p.price)}</span></Link></Reveal></li>; })}
     </ul>
   </section>;
 }
