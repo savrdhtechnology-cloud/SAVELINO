@@ -20,16 +20,9 @@ export function Header({
   themeToggle?: boolean;
   lightMode?: "light" | "porcelain";
 }) {
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -43,12 +36,12 @@ export function Header({
 
   return (
     <motion.header
-      initial={reduce ? false : { y: -40, opacity: 0 }}
+      initial={false}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 1.2, delay: 0.2, ease: EASE }}
+      transition={{ duration: 0 }}
       className={`storefront-header fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-700 ${
-        scrolled || open
-          ? "border-b border-gold/15 bg-noir/90 backdrop-blur-md"
+        open
+          ? "border-b border-gold/15 bg-noir"
           : "border-b border-transparent bg-gradient-to-b from-noir/70 to-transparent"
       }`}
     >
@@ -62,9 +55,9 @@ export function Header({
 
         <Link href="/" aria-label="SAVLINO home" className="storefront-logo flex shrink-0 items-center lg:justify-center">
           <Logo
-            height={scrolled ? 56 : 68}
+            height={64}
             priority
-            className="h-auto transition-[width,height] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] max-md:h-[50px]! max-md:w-auto!"
+            className="h-auto transition-none ease-[cubic-bezier(0.22,1,0.36,1)] max-md:h-[50px]! max-md:w-auto!"
           />
         </Link>
 
@@ -73,7 +66,7 @@ export function Header({
             <NavLink key={item.href} {...item} />
           ))}
           {themeToggle && <ThemeToggle lightMode={lightMode} />}
-          <Link href="/account" className="text-[0.74rem] uppercase tracking-[0.3em] text-ivory/80 transition-colors hover:text-gold">Account</Link>
+          <NavLink href="/account" label="Account" />
           <BagButton />
         </div>
 
