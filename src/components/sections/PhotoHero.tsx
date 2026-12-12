@@ -9,13 +9,13 @@ import type { Product } from "@/lib/data/types";
 export function PhotoHero({ eyebrow, title, intro, product, side = "right", children }: { eyebrow: string; title: string; intro: string; product?: Product; side?: "left" | "right"; children?: ReactNode }) {
   const { cover, fit } = product ? productCover(product.images) : { cover: undefined, fit: "50% 50%" };
   const photo = cover && (
-    <div className={`relative min-h-[280px] md:min-h-[420px] ${side === "left" ? "md:order-first" : ""}`}>
+    <div className={`editorial-hero-photo relative min-h-[280px] md:min-h-[420px] ${side === "left" ? "md:order-first" : ""}`}>
       <Image quality={90} src={cover.url} alt={product?.name ?? ""} fill priority sizes="(min-width: 768px) 46vw, 100vw" className="object-cover" style={{ objectPosition: fit }} />
       <div aria-hidden className={`absolute inset-0 bg-gradient-to-t from-noir via-transparent to-transparent ${side === "left" ? "md:bg-gradient-to-l" : "md:bg-gradient-to-r"} md:from-noir md:via-transparent`} />
     </div>
   );
   return (
-    <section className="relative overflow-hidden border-b border-gold/10 bg-noir">
+    <section className="editorial-photo-hero relative overflow-hidden border-b border-gold/10 bg-noir">
       <div className={`mx-auto grid max-w-[1440px] items-center ${cover ? "md:grid-cols-[1.1fr_1fr]" : ""}`}>
         <div className={`px-5 py-10 md:px-12 md:py-16 ${cover ? "" : "text-center"} ${side === "left" ? "md:order-last" : ""}`}>
           <Reveal y={10}><p className="eyebrow">{eyebrow}</p></Reveal>
