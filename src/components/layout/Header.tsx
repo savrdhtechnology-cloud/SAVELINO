@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
@@ -154,10 +155,13 @@ export function Header({
 }
 
 function NavLink({ label, href }: { label: string; href: string }) {
+  const pathname = usePathname();
+  const active = pathname === href || pathname.startsWith(href + "/");
   return (
     <Link
       href={href}
-      className="group relative py-2 text-[0.78rem] uppercase tracking-[0.3em] text-ivory/80 transition-colors duration-500 hover:text-gold"
+      aria-current={active ? "page" : undefined}
+      className="storefront-nav-link group relative py-2 text-[0.78rem] uppercase tracking-[0.3em] text-ivory/80 transition-colors duration-500 hover:text-gold"
     >
       {label}
       <span
