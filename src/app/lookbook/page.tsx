@@ -33,17 +33,19 @@ export default async function LookbookPage() {
         <section className="mx-auto max-w-[1280px] px-5 pt-10 md:px-10">
           <div className="grid gap-3 md:grid-cols-4 md:gap-4">
             {lead.map((p, i) => {
-              const { cover, fit } = productCover(p.images);
+              const selected = productCover(p.images);
+              const photo = selected.cover?.kind === "creative" ? p.images.find(img => img.kind !== "creative") : undefined;
+              const { cover, fit } = photo ? productCover([photo]) : selected;
               if (!cover) return null;
               const big = i === 0;
               return (
                 <Reveal key={p.id} delay={i * 0.07} y={22} className={big ? "md:col-span-2 md:row-span-2" : ""}>
                   <Link href={`/shop/${p.slug}`} className="group relative block h-full overflow-hidden rounded-2xl border border-gold/25 bg-noir-soft">
-                    <ImageReveal className={big ? "aspect-[4/5] md:aspect-auto md:h-full md:min-h-[560px]" : "aspect-[4/5]"}>
-                      <Image quality={90} src={cover.url} alt={p.name} fill priority={i === 0} sizes={big ? "(min-width: 768px) 50vw, 92vw" : "(min-width: 768px) 25vw, 92vw"} className="object-cover transition-transform duration-[1400ms] group-hover:scale-105" style={{ objectPosition: fit }} />
+                    <ImageReveal className={big ? "aspect-[4/5] md:aspect-auto md:h-[calc(100%-7rem)] md:min-h-[480px]" : "aspect-[4/5]"}>
+                      <Image quality={90} src={cover.url} alt={p.name} fill priority={i === 0} sizes={big ? "(min-width: 768px) 50vw, 92vw" : "(min-width: 768px) 25vw, 92vw"} className={`${cover.kind === "creative" ? "object-contain" : "object-cover"} transition-transform duration-[1400ms] group-hover:scale-[1.025]`} style={{ objectPosition: fit }} />
                     </ImageReveal>
-                    <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-noir/85 via-transparent to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-4">
+                    
+                    <div className="relative border-t border-gold/20 bg-noir-soft p-4">
                       <h2 className={`font-display text-ivory ${big ? "text-2xl md:text-4xl" : "text-lg md:text-xl"}`}>{p.name}</h2>
                       {p.subtitle && <p className="mt-1 line-clamp-2 text-[0.85rem] text-ivory/80">{p.subtitle}</p>}
                     </div>
