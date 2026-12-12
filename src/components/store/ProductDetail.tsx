@@ -274,14 +274,14 @@ export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: stri
         <button
           type="button"
           onClick={() => add(false)}
-          className="flex items-center justify-center gap-2.5 rounded-full border border-gold/60 py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-gold transition-colors hover:bg-gold hover:text-noir"
+          className="storefront-bag-cta flex items-center justify-center gap-2.5 rounded-full border border-gold/60 py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-gold transition-colors hover:bg-gold hover:text-noir"
         >
           <BagIcon className="h-4 w-4" /> Add to bag
         </button>
         <button
           type="button"
           onClick={() => add(true)}
-          className="storefront-buy-cta rounded-full bg-burgundy py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-ivory shadow-[0_12px_40px_-12px_var(--color-burgundy)] transition-colors hover:bg-burgundy-deep"
+          className="storefront-buy-cta rounded-full bg-burgundy py-4 text-[0.78rem] font-medium uppercase tracking-[0.28em] text-[#fff5e6] shadow-[0_12px_40px_-12px_var(--color-burgundy)] transition-colors hover:bg-burgundy-deep"
         >
           Buy now · {inr(product.price * qty)}
         </button>
