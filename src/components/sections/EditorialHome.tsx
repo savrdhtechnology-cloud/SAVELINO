@@ -25,11 +25,11 @@ export function EditorialCategories({ items, products = [] }: { items: CategoryC
       {items.map((c,i) => <li key={c.slug} className="w-28 sm:w-32"><Reveal delay={Math.min(i,5)*0.07} y={12}>
         <Link href={c.href} className="group block text-center text-sm font-semibold text-[#42101a]">
           <span className="relative mx-auto mb-3 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] sm:w-28">
-            <CategoryImage src={c.image} alt={c.title} sizes="112px" className="object-cover object-top transition-transform duration-700 motion-safe:group-hover:scale-105" />
+            <CategoryImage src={c.image} alt={c.title} sizes="112px" className="object-cover object-top transition-transform duration-200 motion-safe:group-hover:scale-105" />
           </span>{c.title}
         </Link>
       </Reveal></li>)}
-      {picks.map((p,i) => { const {cover} = productCover(p.images.filter(img => img.kind !== "creative")); return <li key={p.id} className="w-28 sm:w-32"><Reveal delay={Math.min(i,3)*0.06} y={8}><Link href={`/shop/${p.slug}`} className="group block text-center text-sm font-semibold text-[#42101a]"><span className="relative mx-auto mb-2 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] bg-[#f0e4d2] sm:w-28">{cover && <Image src={cover.url} alt={p.name} fill sizes="112px" className="object-cover object-center transition-transform duration-200 motion-safe:group-hover:scale-105"/>}</span><span className="block leading-snug group-hover:text-[#896226]">{p.name}</span><span className="mt-1 block text-xs font-semibold text-[#896226]">{inr(p.price)}</span></Link></Reveal></li>; })}
+      {picks.map((p,i) => { const {cover} = productCover(p.images.filter(img => img.kind !== "creative")); return <li key={p.id} className="w-28 sm:w-32"><Reveal delay={Math.min(i,3)*0.06} y={8}><Link href={`/shop/${p.slug}`} className="group block text-center text-sm font-semibold text-[#42101a]"><span className="relative mx-auto mb-2 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] bg-[#f0e4d2] sm:w-28">{cover && <Image quality={72} src={cover.url} alt={p.name} fill sizes="112px" className="object-cover object-center transition-transform duration-200 motion-safe:group-hover:scale-105"/>}</span><span className="block leading-snug group-hover:text-[#896226]">{p.name}</span><span className="mt-1 block text-xs font-semibold text-[#896226]">{inr(p.price)}</span></Link></Reveal></li>; })}
     </ul>
   </section>;
 }
@@ -47,7 +47,7 @@ export function EditorialCollection({ products }: { products: Product[] }) {
           <Reveal delay={(i%5)*0.07} y={16} className="h-full">
             <Link href={`/shop/${p.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#e6d6bd] bg-[#fffaf2] transition hover:shadow-lg">
               <div className="relative aspect-[4/5] overflow-hidden bg-[#f0e4d2]">
-                {cover ? <Image src={cover.url} alt={p.name} fill sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw" className={`transition-transform duration-700 motion-safe:group-hover:scale-[1.025] ${cover.kind==="creative" || (!!cover.width && !!cover.height && cover.width>cover.height) ? "object-contain" : "object-cover"}`} style={{objectPosition:fit}}/> : <span className="absolute inset-0 grid place-items-center font-display text-5xl text-[#a78045]">S</span>}
+                {cover ? <Image src={cover.url} alt={p.name} fill sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw" className={`transition-transform duration-200 motion-safe:group-hover:scale-[1.025] ${cover.kind==="creative" || (!!cover.width && !!cover.height && cover.width>cover.height) ? "object-contain" : "object-cover"}`} style={{objectPosition:fit}}/> : <span className="absolute inset-0 grid place-items-center font-display text-5xl text-[#a78045]">S</span>}
               </div>
               <div className="flex flex-1 flex-col gap-2 p-3"><h3 className="line-clamp-2 font-semibold leading-snug text-[#42101a]">{p.name}</h3><p className="mt-auto flex flex-wrap items-center gap-2 text-sm font-bold text-[#42101a]">{inr(p.price)}{p.compare_at_price && p.compare_at_price>p.price ? <del className="font-normal text-[#806e64]">{inr(p.compare_at_price)}</del>:null}</p></div>
             </Link>
