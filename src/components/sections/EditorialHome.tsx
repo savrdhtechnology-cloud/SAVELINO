@@ -20,7 +20,7 @@ const benefits: { icon: CinemaIconName; title: string }[] = [
 export function EditorialCategories({ items }: { items: CategoryCard[] }) {
   if (!items.length) return null;
   return <section aria-label="Shop by category" className="relative z-10 mx-auto -mt-5 max-w-[1440px] px-4 md:px-8">
-    <ul className="flex flex-wrap justify-center gap-x-7 gap-y-5 rounded-3xl bg-[#fff8eb] px-5 py-6 shadow-[0_12px_40px_-25px_#650d20] md:gap-x-10">
+    <ul className="editorial-category-list flex flex-wrap justify-center gap-x-7 gap-y-5 rounded-3xl bg-[#fff8eb] px-5 py-6 shadow-[0_12px_40px_-25px_#650d20] md:gap-x-10">
       {items.map((c,i) => <li key={c.slug} className="w-28 sm:w-32"><Reveal delay={Math.min(i,5)*0.07} y={12}>
         <Link href={c.href} className="group block text-center text-sm font-semibold text-[#42101a]">
           <span className="relative mx-auto mb-3 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] sm:w-28">
@@ -36,7 +36,7 @@ export function EditorialCollection({ products }: { products: Product[] }) {
   if (!products.length) return null;
   return <section className="mx-auto max-w-[1440px] px-4 py-10 md:px-8 md:py-14" aria-label="Our blouse collection">
     <Reveal><SplitHeadline text="Our Blouse Collection" className={heading}/><p className="mt-2 text-center text-sm text-[#694d43]">Choose your favourite design</p></Reveal>
-    <ul className="mt-7 flex flex-wrap justify-center gap-4">
+    <ul className="editorial-product-list mt-7 flex flex-wrap justify-center gap-4">
       {products.slice(0,10).map((p,i) => {
         const selected = productCover(p.images);
         const photo = selected.cover?.kind === "creative" ? p.images.find(img=>img.kind !== "creative") : undefined;
