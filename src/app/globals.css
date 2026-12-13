@@ -1190,7 +1190,8 @@ textarea {
 .editorial-home .storefront-buy-cta:focus-visible,.editorial-home .storefront-bag-cta:focus-visible { outline:2px solid #96702f; outline-offset:3px; }
 
 /* Keep cinema storefront motion inexpensive, with no continuous paint effects. */
-.editorial-home .cin-sun,.editorial-home .cin-shimmer,.editorial-home .cin-icon-ring { animation:none !important; }
+.editorial-home .cin-sun { animation:none !important; }
+.editorial-home .cin-shimmer { animation: cin-shimmer 7s ease-in-out infinite; }
 .editorial-home .cin-hero.grain::after { display:none; }
 .editorial-home .cin-arrow { backdrop-filter:none; }
 .editorial-home .editorial-category-list a,.editorial-home .editorial-product-list a { transition-duration:180ms; }
