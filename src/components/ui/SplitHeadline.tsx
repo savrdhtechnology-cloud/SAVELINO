@@ -55,10 +55,10 @@ export function SplitHeadline({
       {as === "p" && <span className="sr-only">{text}</span>}
       <motion.span
         aria-hidden
-        className="inline"
-        initial="show"
+        className="split-headline inline"
+        initial={reduce ? false : "hidden"}
         {...animateProps}
-        variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : Math.min(stagger, 0.04), delayChildren: Math.min(delay, 0.1) } } }}
+        variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : Math.min(stagger, 0.1), delayChildren: Math.min(delay, 0.2) } } }}
       >
         {words.map((word, i) => (
           <Fragment key={`${word}-${i}`}>
@@ -66,8 +66,8 @@ export function SplitHeadline({
               <motion.span
                 className={`inline-block pr-[0.04em] ${wordClassName ?? ""} ${accentWord?.index === i ? accentWord.className : ""}`}
                 variants={{
-                  hidden: { y: "110%", rotate: 4, opacity: 0 },
-                  show: { y: "0%", rotate: 0, opacity: 1, transition: { duration: reduce ? 0 : 0.3, ease: EASE } },
+                  hidden: trigger === "mount" ? { y: "38%", rotate: 0, opacity: 0.65 } : { y: "100%", rotate: 3, opacity: 0 },
+                  show: { y: "0%", rotate: 0, opacity: 1, transition: { duration: reduce ? 0 : 0.55, ease: EASE } },
                 }}
               >
                 {word}

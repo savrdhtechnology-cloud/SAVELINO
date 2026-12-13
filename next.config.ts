@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
     // Product photos uploaded from the CRM live in Supabase Storage.
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", has: [{ type: "query", key: "theme" }], destination: "/theme-preview" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {
