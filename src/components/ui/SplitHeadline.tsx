@@ -56,7 +56,7 @@ export function SplitHeadline({
       <motion.span
         aria-hidden
         className="inline"
-        initial="show"
+        initial={reduce ? "show" : "hidden"}
         {...animateProps}
         variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : Math.min(stagger, 0.04), delayChildren: Math.min(delay, 0.1) } } }}
       >
@@ -67,7 +67,7 @@ export function SplitHeadline({
                 className={`inline-block pr-[0.04em] ${wordClassName ?? ""} ${accentWord?.index === i ? accentWord.className : ""}`}
                 variants={{
                   hidden: { y: "110%", rotate: 4, opacity: 0 },
-                  show: { y: "0%", rotate: 0, opacity: 1, transition: { duration: reduce ? 0 : 0.3, ease: EASE } },
+                  show: { y: "0%", rotate: 0, opacity: 1, transition: { duration: reduce ? 0 : 0.55, ease: EASE } },
                 }}
               >
                 {word}
