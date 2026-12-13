@@ -23,13 +23,13 @@ export function EditorialCategories({ items, products = [] }: { items: CategoryC
   return <section aria-label="Shop by category" className="relative z-10 mx-auto -mt-5 max-w-[1440px] px-4 md:px-8">
     <ul className="editorial-category-list flex flex-wrap justify-center gap-x-5 gap-y-4 rounded-3xl bg-[#fff8eb] px-4 py-5 shadow-[0_12px_40px_-25px_#650d20] md:gap-x-7">
       {items.map((c,i) => <li key={c.slug} className="w-28 sm:w-32"><Reveal delay={Math.min(i,5)*0.07} y={12}>
-        <Link href={c.href} className="group block text-center text-sm font-semibold text-[#42101a]">
+        <Link href={c.href} prefetch={false} className="group block text-center text-sm font-semibold text-[#42101a]">
           <span className="relative mx-auto mb-3 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] sm:w-28">
             <CategoryImage src={c.image} alt={c.title} sizes="112px" className="object-cover object-top transition-transform duration-200 motion-safe:group-hover:scale-105" />
           </span>{c.title}
         </Link>
       </Reveal></li>)}
-      {picks.map((p,i) => { const {cover} = productCover(p.images.filter(img => img.kind !== "creative")); return <li key={p.id} className="w-28 sm:w-32"><Reveal delay={Math.min(i,3)*0.06} y={8}><Link href={`/shop/${p.slug}`} className="group block text-center text-sm font-semibold text-[#42101a]"><span className="relative mx-auto mb-2 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] bg-[#f0e4d2] sm:w-28">{cover && <Image quality={72} src={cover.url} alt={p.name} fill sizes="112px" className="object-cover object-center transition-transform duration-200 motion-safe:group-hover:scale-105"/>}</span><span className="block leading-snug group-hover:text-[#896226]">{p.name}</span><span className="mt-1 block text-xs font-semibold text-[#896226]">{inr(p.price)}</span></Link></Reveal></li>; })}
+      {picks.map((p,i) => { const {cover} = productCover(p.images.filter(img => img.kind !== "creative")); return <li key={p.id} className="w-28 sm:w-32"><Reveal delay={Math.min(i,3)*0.06} y={8}><Link href={`/shop/${p.slug}`} prefetch={false} className="group block text-center text-sm font-semibold text-[#42101a]"><span className="relative mx-auto mb-2 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] bg-[#f0e4d2] sm:w-28">{cover && <Image quality={72} src={cover.url} alt={p.name} fill sizes="112px" className="object-cover object-center transition-transform duration-200 motion-safe:group-hover:scale-105"/>}</span><span className="block leading-snug group-hover:text-[#896226]">{p.name}</span><span className="mt-1 block text-xs font-semibold text-[#896226]">{inr(p.price)}</span></Link></Reveal></li>; })}
     </ul>
   </section>;
 }
@@ -45,7 +45,7 @@ export function EditorialCollection({ products }: { products: Product[] }) {
         const {cover,fit}=photo ? productCover([photo]) : selected;
         return <li key={p.id} className="w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.75rem)] lg:w-[calc(20%-0.8rem)] max-w-[270px]">
           <Reveal delay={(i%5)*0.07} y={16} className="h-full">
-            <Link href={`/shop/${p.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#e6d6bd] bg-[#fffaf2] transition hover:shadow-lg">
+            <Link href={`/shop/${p.slug}`} prefetch={false} className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#e6d6bd] bg-[#fffaf2] transition hover:shadow-lg">
               <div className="relative aspect-[4/5] overflow-hidden bg-[#f0e4d2]">
                 {cover ? <Image src={cover.url} alt={p.name} fill sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw" className={`transition-transform duration-200 motion-safe:group-hover:scale-[1.025] ${cover.kind==="creative" || (!!cover.width && !!cover.height && cover.width>cover.height) ? "object-contain" : "object-cover"}`} style={{objectPosition:fit}}/> : <span className="absolute inset-0 grid place-items-center font-display text-5xl text-[#a78045]">S</span>}
               </div>

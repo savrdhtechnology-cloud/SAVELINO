@@ -1,22 +1,22 @@
 "use client";
 
-import Image, { type StaticImageData } from "next/image";
-import { motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import Image, { getImageProps, type StaticImageData } from "next/image";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SplitHeadline } from "@/components/ui/SplitHeadline";
 import { Reveal } from "@/components/ui/Reveal";
 import { Button } from "@/components/ui/Button";
 import { useMotionStyle } from "@/components/site/Motion";
 import { HERO_PREVIEW_EVENT } from "@/components/site/StudioBridge";
-import { DEFAULT_CINEMA_SLIDES, type CinemaSlide, type CinemaStyle, type SiteSettings } from "@/lib/settings";
+import { DEFAULT_CINEMA_SLIDES, PREMIUM_CINEMA_TITLE, type CinemaSlide, type CinemaStyle, type SiteSettings } from "@/lib/settings";
 import { site } from "@/lib/site";
 import lookDurbar from "@/assets/images/look-durbar.webp";
 import lookCandlelight from "@/assets/images/look-candlelight.webp";
 import heritage from "@/assets/images/editorial-heritage.webp";
+import premiumBanner from "@/assets/images/premium-blouse-banner.webp";
+import premiumBannerMobile from "@/assets/images/premium-blouse-banner-mobile.webp";
 import blouses from "@/assets/images/blouses.webp";
 import { CinemaIcon, Flourish, GoldParticles, type CinemaIconName } from "./icons";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 const AUTOPLAY_MS = 6500;
 
 /** Built-in placeholder photos, used for a slide until an admin uploads its own image in Hero Studio. */
@@ -67,12 +67,14 @@ const POINTS: { icon: CinemaIconName; label: string }[] = [
  */
 export function CinematicHero({ content, editorial = false }: { content: SiteSettings["hero"]; editorial?: boolean }) {
   const motionStyle = useMotionStyle();
-  const reducedMotion = useReducedMotion();
-  const still = motionStyle === "still" || !!reducedMotion;
+  const still = motionStyle === "still";
   const ref = useRef<HTMLElement>(null);
   const [preview, setPreview] = useState<CinemaSlide[] | null>(null);
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [previous, setPrevious] = useState<number | null>(null);
+  const [loadedPhoto, setLoadedPhoto] = useState<string | null>(null);
 
   // Hero Studio previews unsaved slide edits inside the website frame.
   useEffect(() => {
@@ -84,26 +86,36 @@ export function CinematicHero({ content, editorial = false }: { content: SiteSet
     return () => window.removeEventListener(HERO_PREVIEW_EVENT, on);
   }, []);
 
-  const configured = content.slides?.length ? content.slides : DEFAULT_CINEMA_SLIDES;
-  const slides = preview ?? configured.map(sl => /peacock.blue|^designer blouse collection$/i.test(sl.title.trim()) ? { ...sl, image: "", title: "Premium Blouse Collection", subtitle: "Timeless designs and elegant details for every occasion.", primaryLabel: "Shop Collection", primaryHref: "/shop" } : sl);
+  const slides = preview ?? (content.slides?.length ? content.slides : DEFAULT_CINEMA_SLIDES);
   const count = slides.length;
   const index = Math.min(active, count - 1);
-  const go = useCallback((n: number) => setActive((a) => (a + n + count) % count), [count]);
+  const slide = slides[index];
+  const look = LOOKS[slide.style] ?? LOOKS.palace;
+  const photo = (item: CinemaSlide, position: number) =>
+    item.image || (item.title === PREMIUM_CINEMA_TITLE ? premiumBanner : PLACEHOLDERS[position % PLACEHOLDERS.length]);
+  const photoKey = (item: CinemaSlide, position: number) => `${position}:${item.image || item.title}`;
+  const currentPhotoKey = photoKey(slide, index);
+  const next = (index + 1) % count;
+  const select = useCallback((position: number) => {
+    if (position === index) return;
+    setPrevious(index);
+    setActive(position);
+  }, [index]);
+  const go = useCallback((step: number) => select((index + step + count) % count), [count, index, select]);
 
   useEffect(() => {
-    if (still || paused || count < 2) return;
-    const t = window.setInterval(() => { const bounds = ref.current?.getBoundingClientRect(); if (!document.hidden && bounds && bounds.bottom > 0 && bounds.top < window.innerHeight) setActive((a) => (a + 1) % count); }, AUTOPLAY_MS);
-    return () => window.clearInterval(t);
-  }, [still, paused, count]);
+    if (still || hovered || focused || count < 2) return;
+    const timer = window.setInterval(() => {
+      const bounds = ref.current?.getBoundingClientRect();
+      if (!document.hidden && bounds && bounds.bottom > 0 && bounds.top < window.innerHeight) go(1);
+    }, AUTOPLAY_MS);
+    return () => window.clearInterval(timer);
+  }, [still, hovered, focused, count, go]);
 
-
-
-  // initial={false}: the very first (server) render already uses the "animate" values, so the hidden slides' copy
-  // is invisible from the first paint. Without it, every slide's text is visible and stacked until JavaScript loads.
-  const rise = (on: boolean, i: number) =>
-    still
-      ? { initial: false as const, animate: { opacity: on ? 1 : 0 }, transition: { duration: 0 } }
-      : { initial: false as const, animate: { opacity: on ? 1 : 0, y: on ? 0 : 26 }, transition: { duration: on ? 0.28 : 0.15, delay: on ? i * 0.035 : 0, ease: EASE } };
+  const words = slide.title.trim().split(/\s+/);
+  const mobileSource = getImageProps({
+    src: premiumBannerMobile, alt: "", fill: true, sizes: "100vw",
+  }).props;
 
   return (
     <section
@@ -111,10 +123,13 @@ export function CinematicHero({ content, editorial = false }: { content: SiteSet
       id="top"
       aria-roledescription="carousel"
       aria-label={`${site.name} — featured collections`}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+      data-motion={motionStyle}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") go(-1);
         if (e.key === "ArrowRight") go(1);
@@ -122,77 +137,63 @@ export function CinematicHero({ content, editorial = false }: { content: SiteSet
       className="cin-hero grain relative isolate w-full overflow-hidden"
       style={{ minHeight: editorial ? "clamp(440px, 64svh, 720px)" : "100svh" }}
     >
-      {/* Photographs: crossfade, with a slow push-in on the one showing */}
-      <div aria-hidden className="editorial-hero-backdrop absolute inset-0 -z-10 bg-noir">
-        {slides.map((sl, i) => {
-          const on = i === index;
-          const src: StaticImageData | string = sl.image || (sl.title === "Premium Blouse Collection" ? heritage : PLACEHOLDERS[i % PLACEHOLDERS.length]);
-          if (!on && i !== (index + 1) % count && i !== (index + count - 1) % count) return null;
+      <div aria-hidden className="absolute inset-0 -z-10 bg-noir">
+        {slides.map((item, position) => {
+          const on = position === index;
+          const outgoing = position === previous;
+          const prefetchNext = !still && loadedPhoto === currentPhotoKey && position === next;
+          if (!on && !outgoing && !prefetchNext) return null;
+          const key = photoKey(item, position);
+          const premium = !item.image && item.title === PREMIUM_CINEMA_TITLE;
           return (
-            <div key={i} className="absolute inset-0 transition-opacity duration-300 ease-out" style={{ opacity: on ? 1 : 0 }}>
-              <div className="absolute inset-0">
-                <Image quality={75} src={src} alt="" fill priority={i === 0} loading={i === 0 ? undefined : "lazy"} sizes="100vw" className="object-cover object-[65%_top] md:object-[72%_top]" />
-              </div>
+            <div key={key} className="cin-photo absolute inset-0" data-photo-state={on ? "active" : outgoing ? "outgoing" : "waiting"}
+              data-photo-ready={on && (previous === null || loadedPhoto === currentPhotoKey)}>
+              <picture>
+                {premium && <source media="(max-width: 767px)" srcSet={mobileSource.srcSet} sizes={mobileSource.sizes} />}
+                <Image src={photo(item, position)} alt="" fill sizes="100vw"
+                  fetchPriority={on && previous === null ? "high" : on ? "auto" : "low"}
+                  loading="eager"
+                  onLoad={() => { if (on) setLoadedPhoto(key); }}
+                  onError={() => { if (on) setLoadedPhoto(key); }}
+                  ref={(image) => { if (on && image?.complete && loadedPhoto !== key) setLoadedPhoto(key); }}
+                  className={premium ? "cin-premium-photo object-cover" : "object-cover object-[65%_top] md:object-[72%_top]"} />
+              </picture>
             </div>
           );
         })}
       </div>
-      {/* Colour mood per slide: overlay carries the text, soft glow behind the subject */}
-      {slides.map((sl, i) => {
-        if (i !== index) return null;
-        const look = LOOKS[sl.style] ?? LOOKS.palace;
-        return (
-          <div key={i} aria-hidden className="pointer-events-none absolute inset-0 -z-[5] transition-opacity duration-300" style={{ opacity: i === index ? 1 : 0 }}>
-            <div className="absolute inset-0 hidden md:block" style={{ background: editorial ? "linear-gradient(90deg,#590b1bea 0%,#650d20b8 34%,#650d2010 75%,transparent)" : look.overlay }} />
-            <div className="absolute inset-0 md:hidden" style={{ background: editorial ? "linear-gradient(0deg,#390711 0%,#390711 42%,#390711cc 62%,transparent 91%)" : look.mobile }} />
-            <div className="cin-sun absolute right-[18%] top-[22%] h-[60vmin] w-[60vmin] rounded-full" style={{ background: `radial-gradient(circle, ${look.glow}, transparent 66%)` }} />
-          </div>
-        );
-      })}
+
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5]">
+        <div className="absolute inset-0 hidden md:block" style={{ background: editorial ? "linear-gradient(90deg,#390711f5 0%,#390711c9 35%,#39071140 60%,transparent 78%)" : look.overlay }} />
+        <div className="absolute inset-0 md:hidden" style={{ background: editorial ? "linear-gradient(0deg,#390711 0%,#390711ed 29%,#39071180 51%,transparent 76%)" : look.mobile }} />
+        {!editorial && <div className="cin-sun absolute right-[18%] top-[22%] h-[60vmin] w-[60vmin] rounded-full" style={{ background: `radial-gradient(circle, ${look.glow}, transparent 66%)` }} />}
+      </div>
       <div aria-hidden className="cin-vignette pointer-events-none absolute inset-0 -z-[4]" />
-      {!editorial && !still && <GoldParticles count={10} />}
+      {motionStyle === "cinematic" && <GoldParticles count={editorial ? 6 : 10} />}
 
       <div className={`relative mx-auto flex max-w-[1440px] flex-col justify-end px-5 md:justify-center md:px-16 ${editorial ? "min-h-[76svh] pb-16 pt-[38svh] md:min-h-[clamp(440px,64svh,720px)] md:pt-28 md:pb-16" : "min-h-[100svh] pb-24 pt-[max(45svh,calc(var(--header-h)+3rem))] md:pb-16 md:pt-[calc(var(--header-h)+3rem)]"}`}>
-        <motion.div className="relative grid max-w-[560px]">
-          {slides.map((sl, i) => {
-            const on = i === index;
-            if (!on) return null;
-            const look = LOOKS[sl.style] ?? LOOKS.palace;
-            const words = sl.title.trim().split(/\s+/);
-            return (
-              <div
-                key={i}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`${i + 1} of ${count}`}
-                aria-hidden={!on}
-                inert={!on}
-                className={`col-start-1 row-start-1 self-center ${on ? "relative" : "invisible pointer-events-none absolute inset-x-0 top-0"}`}
-              >
-                <motion.p {...rise(on, 0)} className="flex items-center gap-4 text-[0.78rem] uppercase tracking-[0.42em]" style={{ color: look.accent }}>
-                  <span aria-hidden className="h-px w-10" style={{ background: look.accent }} />
-                  {sl.eyebrow}
-                </motion.p>
-                <SplitHeadline as="h1" text={sl.title} trigger="mount" active={on} delay={0} stagger={0.035}
-                  accentWord={{ index: words.length - 1, className: "cin-shimmer italic" }}
-                  className={`mt-5 font-display text-[clamp(2.25rem,5vw,4.1rem)] leading-[0.98] tracking-[-0.01em] text-ivory ${look.title}`}
-                />
-                <motion.div {...rise(on, 2)}>
-                  <Flourish className="mt-5" />
-                  <p className="mt-5 max-w-md font-serif text-lg italic leading-relaxed text-ivory/85 md:text-[1.35rem]">{sl.subtitle}</p>
-                </motion.div>
-                <motion.div {...rise(on, 3)} className="mt-6 flex flex-wrap gap-3">
-                  {sl.primaryLabel && <Button href={sl.primaryHref || "/shop"}>{sl.primaryLabel}</Button>}
-                  {sl.secondaryLabel && (
-                    <Button href={sl.secondaryHref || "/custom-stitching"} variant="outline">
-                      {sl.secondaryLabel}
-                    </Button>
-                  )}
-                </motion.div>
-              </div>
-            );
-          })}
-        </motion.div>
+        <div key={currentPhotoKey} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${count}`} className="relative max-w-[560px]">
+          <p className="cin-copy-in flex items-center gap-4 text-[0.78rem] uppercase tracking-[0.42em]" style={{ color: look.accent }}>
+            <span aria-hidden className="h-px w-10" style={{ background: look.accent }} />
+            {slide.eyebrow}
+          </p>
+          <SplitHeadline as="h1" text={slide.title} trigger="mount" delay={0.06} stagger={0.085}
+            accentWord={{ index: words.length - 1, className: "cin-shimmer italic" }}
+            className={`mt-5 font-display text-[clamp(2.25rem,5vw,4.1rem)] leading-[0.98] tracking-[-0.01em] text-ivory ${look.title}`}
+          />
+          <div className="cin-copy-in" style={{ "--cin-delay": "220ms" } as CSSProperties}>
+            <Flourish className="mt-5" />
+            <p className="mt-5 max-w-md font-serif text-lg italic leading-relaxed text-ivory/85 md:text-[1.35rem]">{slide.subtitle}</p>
+          </div>
+          <div className="cin-copy-in mt-6 flex flex-wrap gap-3" style={{ "--cin-delay": "320ms" } as CSSProperties}>
+            {slide.primaryLabel && <Button href={slide.primaryHref || "/shop"}>{slide.primaryLabel}</Button>}
+            {slide.secondaryLabel && (
+              <Button href={slide.secondaryHref || "/custom-stitching"} variant="outline">
+                {slide.secondaryLabel}
+              </Button>
+            )}
+          </div>
+        </div>
 
         {!editorial && <ul className="mt-7 hidden max-w-xl grid-cols-4 gap-4 md:grid">
           {POINTS.map((p, i) => (
@@ -224,7 +225,7 @@ export function CinematicHero({ content, editorial = false }: { content: SiteSet
                   role="tab"
                   aria-selected={i === index}
                   aria-label={`Show slide ${i + 1}`}
-                  onClick={() => setActive(i)}
+                  onClick={() => select(i)}
                   className={`h-2.5 rounded-full border border-gold/70 transition-all duration-500 ${i === index ? "w-8 bg-gold" : "w-2.5 bg-transparent hover:bg-gold/40"}`}
                 />
               ))}
