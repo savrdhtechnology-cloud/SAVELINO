@@ -103,7 +103,7 @@ export function CinematicHero({ content, editorial = false }: { content: SiteSet
   const rise = (on: boolean, i: number) =>
     still
       ? { initial: false as const, animate: { opacity: on ? 1 : 0 }, transition: { duration: 0 } }
-      : { initial: false as const, animate: { opacity: on ? 1 : 0, y: on ? 0 : 26 }, transition: { duration: on ? 0.28 : 0.15, delay: on ? i * 0.035 : 0, ease: EASE } };
+      : { initial: false as const, animate: { opacity: on ? 1 : 0, y: on ? 0 : 26 }, transition: { duration: on ? 0.55 : 0.2, delay: on ? i * 0.035 : 0, ease: EASE } };
 
   return (
     <section
@@ -126,10 +126,10 @@ export function CinematicHero({ content, editorial = false }: { content: SiteSet
       <div aria-hidden className="editorial-hero-backdrop absolute inset-0 -z-10 bg-noir">
         {slides.map((sl, i) => {
           const on = i === index;
-          const src: StaticImageData | string = sl.image || (sl.title === "Premium Blouse Collection" ? heritage : PLACEHOLDERS[i % PLACEHOLDERS.length]);
+          const src: StaticImageData | string = sl.image || (sl.title === "Premium Blouse Collection" ? lookDurbar : PLACEHOLDERS[i % PLACEHOLDERS.length]);
           if (!on && i !== (index + 1) % count && i !== (index + count - 1) % count) return null;
           return (
-            <div key={i} className="absolute inset-0 transition-opacity duration-300 ease-out" style={{ opacity: on ? 1 : 0 }}>
+            <div key={i} className="absolute inset-0 transition-opacity duration-700 ease-out" style={{ opacity: on ? 1 : 0 }}>
               <div className="absolute inset-0">
                 <Image quality={75} src={src} alt="" fill priority={i === 0} loading={i === 0 ? undefined : "lazy"} sizes="100vw" className="object-cover object-[65%_top] md:object-[72%_top]" />
               </div>
@@ -150,7 +150,7 @@ export function CinematicHero({ content, editorial = false }: { content: SiteSet
         );
       })}
       <div aria-hidden className="cin-vignette pointer-events-none absolute inset-0 -z-[4]" />
-      {!editorial && !still && <GoldParticles count={10} />}
+      {!still && <GoldParticles count={10} />}
 
       <div className={`relative mx-auto flex max-w-[1440px] flex-col justify-end px-5 md:justify-center md:px-16 ${editorial ? "min-h-[76svh] pb-16 pt-[38svh] md:min-h-[clamp(440px,64svh,720px)] md:pt-28 md:pb-16" : "min-h-[100svh] pb-24 pt-[max(45svh,calc(var(--header-h)+3rem))] md:pb-16 md:pt-[calc(var(--header-h)+3rem)]"}`}>
         <motion.div className="relative grid max-w-[560px]">
