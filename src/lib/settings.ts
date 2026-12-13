@@ -205,6 +205,7 @@ export type CinemaSlide = {
 };
 export const MAX_CINEMA_SLIDES = 6;
 export const PREMIUM_CINEMA_TITLE = "Premium Blouse Collection";
+const RETIRED_BLUE_CINEMA_DUPLICATE = "/hero/2b32fe1d-4ca6-49fe-8318-3a4c31631912.webp";
 const LEGACY_CINEMA_PHOTO = "/hero/98377a51-6ca9-4acf-b814-63430dad3022.webp";
 
 export const DEFAULT_CINEMA_SLIDES: CinemaSlide[] = [
@@ -445,21 +446,25 @@ export function mergeSettings(stored: unknown): SiteSettings {
   const rawSlides = isObj(src.hero) && Array.isArray(src.hero.slides) ? src.hero.slides : null;
   if (rawSlides) {
     const str = (v: unknown, d: string) => (typeof v === "string" ? v : d);
-    const list = rawSlides.filter(isObj).slice(0, MAX_CINEMA_SLIDES).map((r, i) => {
-      const d = DEFAULT_CINEMA_SLIDES[i % DEFAULT_CINEMA_SLIDES.length];
-      const image = str(r.image, "");
-      return {
-        image: /^https:\/\//.test(image) ? image : "",
-        style: CINEMA_STYLES.includes(r.style as CinemaStyle) ? (r.style as CinemaStyle) : d.style,
-        eyebrow: str(r.eyebrow, d.eyebrow),
-        title: str(r.title, d.title),
-        subtitle: str(r.subtitle, d.subtitle),
-        primaryLabel: str(r.primaryLabel, d.primaryLabel),
-        primaryHref: str(r.primaryHref, d.primaryHref),
-        secondaryLabel: str(r.secondaryLabel, d.secondaryLabel),
-        secondaryHref: str(r.secondaryHref, d.secondaryHref),
-      };
-    });
+    const list = rawSlides
+      .filter(isObj)
+      .filter((slide) => !str(slide.image, "").endsWith(RETIRED_BLUE_CINEMA_DUPLICATE))
+      .slice(0, MAX_CINEMA_SLIDES)
+      .map((r, i) => {
+        const d = DEFAULT_CINEMA_SLIDES[i % DEFAULT_CINEMA_SLIDES.length];
+        const image = str(r.image, "");
+        return {
+          image: /^https:\/\//.test(image) ? image : "",
+          style: CINEMA_STYLES.includes(r.style as CinemaStyle) ? (r.style as CinemaStyle) : d.style,
+          eyebrow: str(r.eyebrow, d.eyebrow),
+          title: str(r.title, d.title),
+          subtitle: str(r.subtitle, d.subtitle),
+          primaryLabel: str(r.primaryLabel, d.primaryLabel),
+          primaryHref: str(r.primaryHref, d.primaryHref),
+          secondaryLabel: str(r.secondaryLabel, d.secondaryLabel),
+          secondaryHref: str(r.secondaryHref, d.secondaryHref),
+        };
+      });
     // Upgrade untouched legacy marketing copy without changing uploaded photos or custom admin wording.
     const legacyTitles = [
       "Designer Blouse Collection",
