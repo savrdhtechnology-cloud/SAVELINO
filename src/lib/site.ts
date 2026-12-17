@@ -1,9 +1,12 @@
+const configuredSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:2736").replace(/\/$/, "");
+const legacyProductionOrigins = new Set(["https://savlino.vercel.app", "https://savlino.in"]);
+
 export const site = {
   name: "SAVLINO",
   tagline: "A Legacy of Elegance",
   description:
     "SAVLINO — timeless women’s luxury. Designer blouses and custom blouse stitching, crafted with Indian heritage.",
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:2736").replace(/\/$/, ""),
+  url: legacyProductionOrigins.has(configuredSiteUrl) ? "https://www.savlino.in" : configuredSiteUrl,
   logo: {
     lockup: "/branding/savlino-logo-lockup-alpha.png",
     lockupWidth: 627,
