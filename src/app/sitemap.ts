@@ -1,11 +1,19 @@
 import type { MetadataRoute } from "next";
-import { getLiveProducts, getVisibleCategories } from "@/lib/data/catalog-server";
+import { getLiveProducts, getUpcomingProducts, getVisibleCategories } from "@/lib/data/catalog-server";
 import { site } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const collections = await getVisibleCategories();
-  const products = await getLiveProducts();
-  const now = new Date();
+  const [collections, liveProducts, upcomingProducts] = await Promise.all([
+    getVisibleCategories(),
+    getLiveProducts(),
+    getUpcomingProducts(),
+  ]);
+  // Match catalogue visibility; do not advertise hidden categories to crawlers.
+  const visibleIds = new Set(collections.map((c) => c.id));
+  const products = [...new Map([
+    ...upcomingProducts.filter((p) => !p.category_id || visibleIds.has(p.category_id)),
+    ...liveProducts.filter((p) => p.category_id && visibleIds.has(p.category_id)),
+  ].map((p) => [p.slug, p] as const)).values()];
   const staticRoutes = [
     "",
     "/collections",
@@ -24,21 +32,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticRoutes.map((path) => ({
       url: `${site.url}${path}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: path === "" ? 1 : 0.6,
     })),
     ...collections.map((c) => ({
       url: `${site.url}/collections/${c.slug}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
-    ...products.map((p) => ({
-      url: `${site.url}/shop/${p.slug}`,
-      lastModified: new Date(p.updated_at ?? p.created_at),
-      changeFrequency: "weekly" as const,
-      priority: 0.9,
-    })),
+    ...products.map((p) => {
+      const modified = new Date(p.updated_at ?? p.created_at);
+      return {
+        url: `${site.url}/shop/${p.slug}`,
+        ...(Number.isFinite(modified.getTime()) ? { lastModified: modified } : {}),
+        changeFrequency: "weekly" as const,
+        priority: 0.9,
+      };
+    }),
   ];
 }
