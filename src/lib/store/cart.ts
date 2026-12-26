@@ -8,6 +8,8 @@ export type BagLine = {
   productId: string;
   slug: string;
   name: string;
+  /** True for a pre-order; absent for bags saved before the policy update. */
+  preorder?: boolean;
   price: number;
   image: string | null;
   size: string;

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { inr, type Product } from "@/lib/data/types";
 import { MotionCard } from "@/components/site/Motion";
 import { productCover } from "@/lib/product-image";
+import { expectedDispatchLabel } from "@/lib/commerce-policy";
 
 /** Product tile styled after the SAVLINO product creatives: framed photo, colour dots, size chips and a Shop Now pill. */
 export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
   const { cover, fit } = productCover(product.images);
   const off = product.compare_at_price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
   const upcoming = product.status === "upcoming";
+  const dispatch = expectedDispatchLabel(product.expected_at);
   return (
     <MotionCard>
     <Link href={`/shop/${product.slug}`} className="group block">
@@ -46,7 +48,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
       <div className="mt-4 px-1">
         <h3 className="font-display text-base leading-tight text-ivory transition-colors group-hover:text-gold md:text-2xl">{product.name}</h3>
         {product.subtitle && <p className="mt-1 line-clamp-1 text-[0.8rem] text-ivory/70">{product.subtitle}</p>}
-        {upcoming && product.expected_at && <p className="mt-1 text-[0.72rem] uppercase tracking-[0.18em] text-gold/80">Expected {expectedLabel(product.expected_at)}</p>}
+        {upcoming && <p className="mt-1 text-[0.72rem] uppercase tracking-[0.18em] text-gold/80">{dispatch ? `Estimated dispatch ${dispatch}` : "Dispatch date to be confirmed"}</p>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-baseline gap-2">
             <span className="text-base font-medium text-gold">{inr(product.price)}</span>
@@ -87,8 +89,5 @@ export function ProductGrid({ products }: { products: Product[] }) {
   );
 }
 
-/** "22 Nov" style date for pre-order pieces. */
-export function expectedLabel(iso: string) {
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso.trim()) ? `${iso.trim()}T00:00:00` : iso.trim());
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-}
+/** Safe estimated dispatch label used by public carousels. */
+export const expectedLabel = expectedDispatchLabel;

@@ -10,7 +10,7 @@ export function UpcomingSection({ products, limit = 12, title = "Coming soon", i
   if (products.length === 0) return null;
   const items: UpcomingItem[] = products.slice(0, limit).map((p) => {
     const { cover, fit } = productCover(p.images);
-    return { id: p.id, slug: p.slug, name: p.name, subtitle: p.subtitle, price: p.price, image: cover ? { url: cover.url, fit } : null, expected: p.expected_at ? expectedLabel(p.expected_at) : "" };
+    return { id: p.id, slug: p.slug, name: p.name, subtitle: p.subtitle, price: p.price, image: cover ? { url: cover.url, fit } : null, expected: expectedLabel(p.expected_at) || "Dispatch date to be confirmed" };
   });
   return (
     <section id={id} aria-label="Coming soon" className="relative overflow-hidden bg-noir py-20 md:py-28">

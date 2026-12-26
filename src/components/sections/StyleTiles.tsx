@@ -30,7 +30,7 @@ export function StyleTile({ product, priority }: { product: Product; priority?: 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
             <span className="text-base font-semibold text-gold">{inr(product.price)}</span>
             {soon ? (
-              <span className="text-[0.7rem] uppercase tracking-[0.16em] text-gold-light">{product.expected_at ? `Expected ${expectedLabel(product.expected_at)}` : "Pre-order"}</span>
+              <span className="text-[0.7rem] uppercase tracking-[0.16em] text-gold-light">{expectedLabel(product.expected_at) ? `Estimated dispatch ${expectedLabel(product.expected_at)}` : "Dispatch date to be confirmed"}</span>
             ) : (
               product.colors.length > 0 && (
                 <span className="flex -space-x-1" aria-label={`${product.colors.length} colours`}>

@@ -10,6 +10,7 @@ import { getSiteSettings } from "@/lib/settings-server";
 import { getLiveProduct, getLiveProducts, getUpcomingProduct, getVisibleCategories } from "@/lib/data/catalog-server";
 import { inr } from "@/lib/data/types";
 import { site } from "@/lib/site";
+import { readyStockShipping, safeJsonLd, standardReturnPolicy } from "@/lib/commerce-policy";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -40,9 +41,16 @@ export default async function ProductPage({ params }: Props) {
     "@type": "Product",
     name: product.name,
     description: product.description || product.subtitle,
-    image: (product.gallery ?? product.images).map((i) => (i.url.startsWith("http") ? i.url : `${site.url}${i.url}`)),
+    image: (product.gallery?.length ? product.gallery : product.images).map((i) => (i.url.startsWith("http") ? i.url : `${site.url}${i.url}`)),
     brand: { "@type": "Brand", name: site.name },
-    offers: { "@type": "Offer", priceCurrency: "INR", price: product.price, availability: upcoming ? "https://schema.org/PreOrder" : "https://schema.org/InStock", url: `${site.url}/shop/${product.slug}` },
+    ...(product.sku?.trim() ? { sku: product.sku.trim() } : {}),
+    offers: {
+      "@type": "Offer", priceCurrency: "INR", price: product.price,
+      availability: upcoming ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
+      url: `${site.url}/shop/${product.slug}`,
+      ...(product.sizes.length > 0 ? { hasMerchantReturnPolicy: { "@id": standardReturnPolicy(site.url)["@id"] } } : {}),
+      shippingDetails: readyStockShipping(product.status, product.stock, settings.commerce.shippingFee),
+    },
   };
 
   return (
@@ -105,7 +113,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </section>
       )}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
     </PageShell>
   );
 }

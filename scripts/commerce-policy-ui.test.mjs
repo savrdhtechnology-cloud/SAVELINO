@@ -1,0 +1,104 @@
+/* Synthetic, read-only end-to-end fixture: no production database or order submission. */
+import assert from "node:assert/strict";
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { chromium } from "playwright";
+
+const site = "http://127.0.0.1:43118";
+const backend = "http://127.0.0.1:43119";
+const base = { category_id:null, subtitle:"Fixture blouse", description:"Fixture blouse", compare_at_price:null, colors:[], sizes:["S","M"], features:[], sort_order:0, created_at:"2026-11-01T00:00:00Z", images:[{id:"fixture-image",url:"/branding/savlino-logo-lockup-alpha.png",position:0,width:627,height:382}], creative:null };
+const products = [
+  {...base,id:"11111111-1111-4111-8111-111111111111",slug:"fixture-ready",sku:"FIX-READY",name:"Fixture Ready",price:1199,status:"live",stock:5},
+  {...base,id:"22222222-2222-4222-8222-222222222222",slug:"fixture-preorder",sku:"FIX-PRE",name:"Fixture Preorder",price:899,status:"upcoming",stock:10,expected_at:"2020-11-10"},
+];
+const requests=[];
+const mock = http.createServer((req,res) => {
+  const url=new URL(req.url,backend);
+  res.setHeader("Content-Type","application/json");
+  res.setHeader("Access-Control-Allow-Origin",site);
+  res.setHeader("Access-Control-Allow-Headers","authorization,apikey,content-type,x-client-info");
+  if(req.method==="OPTIONS") return res.end();
+  requests.push(req.method+" "+url.pathname);
+  if(req.method!=="GET"){res.statusCode=405;return res.end('{"message":"No mutations in fixture"}');}
+  let data=[];
+  if(url.pathname.endsWith("/settings")) data=[{data:{commerce:{shippingFee:0,freeShippingAbove:0,returnWindowDays:7}}}];
+  else if(url.pathname.endsWith("/products")) data=products.filter(p=>["status","slug"].every(k=>!url.searchParams.has(k)||url.searchParams.get(k)==="eq."+p[k]));
+  else if(url.pathname.endsWith("/categories")) data=[];
+  else if(url.pathname.endsWith("/user")){res.statusCode=401;return res.end('{"message":"No fixture login"}');}
+  res.end(JSON.stringify(req.headers.accept==="application/vnd.pgrst.object+json"?data[0]??null:data));
+});
+await new Promise((resolve,reject)=>{mock.once("error",reject);mock.listen(43119,"127.0.0.1",resolve);});
+const useBuilt=process.env.TEST_BUILT==="1";
+const fixtureEnv={...process.env,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public-anon",NEXT_TELEMETRY_DISABLED:"1"};
+if(!useBuilt)fixtureEnv.NEXT_PUBLIC_SITE_URL=site;
+const next=spawn(process.execPath,["node_modules/next/dist/bin/next",useBuilt?"start":"dev","--hostname","127.0.0.1","--port","43118"],{
+ env:fixtureEnv,stdio:["ignore","pipe","pipe"]
+});
+for(const stream of [next.stdout,next.stderr]) stream.on("data",d=>process.stdout.write(d));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let browser;
+try{
+ for(let i=0;i<90;i++){try{if((await fetch(site+"/shipping-returns")).ok)break;}catch{}if(i===89)throw Error("Fixture Next route not ready");await wait(1000)}
+ if(process.env.SSR_ONLY==="1"){
+  const read=async path=>{const response=await fetch(site+path);assert.equal(response.status,200);return response.text();};
+  const ld=html=>JSON.parse(html.match(/<script[^>]+type="application\/ld\+json"[^>]*>(.*?)<\/script>/s)[1]);
+  const body=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,"").replace(/<[^>]*>/g,"");
+  const policyHtml=await read("/shipping-returns"),policy=ld(policyHtml);
+  for(const fact of ["free (₹0)","2–3 working days","3–7 working days","within 7 days","5–7 working days","legal rights"])assert(body(policyHtml).includes(fact),fact);
+  assert.equal(policy.hasMerchantReturnPolicy.merchantReturnDays,7);assert(!body(policyHtml).includes("working draft"));
+  const readyHtml=await read("/shop/fixture-ready"),ready=ld(readyHtml);
+  assert.equal(ready.sku,"FIX-READY");assert.equal(ready.offers.price,1199);assert.equal(ready.offers.shippingDetails.shippingRate.value,0);assert.equal(ready.offers.shippingDetails.deliveryTime.transitTime.maxValue,7);
+  assert.equal(ready.offers.hasMerchantReturnPolicy["@id"],policy.hasMerchantReturnPolicy["@id"]);
+  const preorderHtml=await read("/shop/fixture-preorder"),preorder=ld(preorderHtml);
+  assert.equal(preorder.sku,"FIX-PRE");assert.equal(preorder.offers.price,899);assert.equal(preorder.offers.availability,"https://schema.org/PreOrder");assert.equal(preorder.offers.shippingDetails,undefined);
+  assert.equal(preorder.offers.hasMerchantReturnPolicy["@id"],policy.hasMerchantReturnPolicy["@id"]);
+  assert(body(preorderHtml).includes("dispatch date to be confirmed"));assert(!body(preorderHtml).includes("10 November 2020"));
+  assert(!("review" in preorder)&&!("aggregateRating" in preorder));
+  const checkout=await read("/checkout");assert(checkout.includes('shippingFee\\":0'));assert(body(checkout).includes("Almost yours"));
+  assert(requests.every(r=>r.startsWith("GET ")));
+  console.log("PASS actual server-rendered policy, ready product, preorder product, checkout initial configuration; browser interaction not exercised in SSR_ONLY mode");
+ }else{
+ browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:["--no-sandbox","--disable-background-networking"]});
+ const context=await browser.newContext();
+ await context.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)?r.continue():r.abort();});
+ const page=await context.newPage();
+ const getLd=async()=>JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
+ assert.equal((await page.goto(site+"/shipping-returns")).status(),200);
+ const policy=await getLd();
+ assert.equal(policy.hasMerchantReturnPolicy.merchantReturnDays,7);
+ assert.equal(policy.hasMerchantReturnPolicy.customerRemorseReturnFees,"https://schema.org/ReturnFeesCustomerResponsibility");
+ assert.equal(policy.hasMerchantReturnPolicy.itemDefectReturnFees,"https://schema.org/FreeReturn");
+ const policyText=await page.locator("main").innerText();
+ for(const phrase of ["free (₹0)","2–3 working days","3–7 working days","within 7 days","5–7 working days","original payment method","wrong, damaged or defective","legal rights"])assert(policyText.includes(phrase),phrase);
+ assert(!policyText.includes("working draft"));
+ console.log("PASS public policy route and Organization MerchantReturnPolicy");
+ assert.equal((await page.goto(site+"/shop/fixture-ready")).status(),200);
+ let product=await getLd();assert.equal(product.sku,"FIX-READY");assert.equal(product.offers.price,1199);
+ assert.equal(product.offers.shippingDetails.shippingRate.value,0);
+ assert.equal(product.offers.shippingDetails.deliveryTime.handlingTime.minValue,2);
+ assert.equal(product.offers.hasMerchantReturnPolicy["@id"],policy.hasMerchantReturnPolicy["@id"]);
+ assert(!("review" in product)&&!("aggregateRating" in product));
+ await page.getByRole("button",{name:"S",exact:true}).click();
+ await page.getByRole("button",{name:/Buy now/}).click();
+ await page.waitForURL("**/checkout");
+ await page.getByText("Ready-stock dispatch: 2–3 working days; delivery: another 3–7 working days.",{exact:true}).waitFor();
+ await page.getByText("Free standard shipping to serviceable Indian PIN codes.",{exact:true}).waitFor();
+ console.log("PASS ready product JSON-LD, Buy Now to checkout, shipping rate/timing");
+ assert.equal((await page.goto(site+"/shop/fixture-preorder")).status(),200);
+ product=await getLd();assert.equal(product.sku,"FIX-PRE");assert.equal(product.offers.price,899);assert.equal(product.offers.availability,"https://schema.org/PreOrder");
+ assert.equal(product.offers.shippingDetails,undefined);assert.equal(product.offers.hasMerchantReturnPolicy["@id"],policy.hasMerchantReturnPolicy["@id"]);
+ const productText=await page.locator("main").innerText();
+ assert(productText.includes("dispatch date to be confirmed"));assert(!productText.includes("10 November 2020"));assert(!productText.includes("Ready-stock dispatch"));
+ await page.getByRole("button",{name:"M",exact:true}).click();
+ await page.getByRole("button",{name:/Pre-order now/}).click();
+ await page.waitForURL("**/checkout");
+ await page.getByText("Pre-order dispatch timing is item-specific and must be confirmed; ready-stock estimates do not apply.",{exact:true}).waitFor();
+ await page.getByText("Free standard shipping to serviceable Indian PIN codes.",{exact:true}).waitFor();
+ assert(requests.every(r=>r.startsWith("GET ")));
+ console.log("PASS actual preorder route, no stale date, no invented shipping timeline, pre-order checkout and zero mutations");
+ }
+}finally{
+ await browser?.close();
+ next.kill("SIGTERM");
+ mock.close();
+}

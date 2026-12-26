@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { COMMERCE_POLICY as policy } from "@/lib/commerce-policy";
 import { useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -39,12 +40,12 @@ export function Returns({ db, orders, returns, reload }: { db: Client; orders: M
 
   return (
     <div>
-      <p className="mb-5 text-sm text-ivory/70">Within 15 days of delivery. Pickup is arranged from your address and refunds go back to your original payment method.</p>
+      <p className="mb-5 text-sm text-ivory/70">Standard-size ready-made and standard-size pre-orders: request within {policy.returnDays} days of receipt. Return shipping depends on the reason. Existing order terms and legal rights remain protected. <Link href="/shipping-returns" className="underline">Shipping &amp; returns policy</Link>.</p>
       {returns.length === 0 && !requesting && (
         <div className="rounded-2xl border border-gold/20 bg-noir-soft p-8 text-center">
           <p className="font-serif text-2xl text-ivory/80">No return requests yet.</p>
           {eligible.length === 0 ? (
-            <p className="mt-2 text-sm text-ivory/65">Returns open up once a delivered order is inside its 15-day window.</p>
+            <p className="mt-2 text-sm text-ivory/65">Return requests can be opened for delivered orders. If you need help with an older order or a legal-rights claim, contact us with your order ID.</p>
           ) : (
             <button type="button" onClick={() => setRequesting(true)} className={`${btn} mt-6`}>Request a return or exchange</button>
           )}

@@ -8,6 +8,7 @@ import { useBag } from "@/lib/store/cart";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { inr } from "@/lib/data/types";
 import { INDIAN_STATES as STATES } from "@/lib/states";
+import { COMMERCE_POLICY as policy } from "@/lib/commerce-policy";
 import type { CustomerAddress, CustomerProfile } from "@/lib/account";
 
 
@@ -62,6 +63,7 @@ export function CheckoutForm({ shippingFee, freeShippingAbove, whatsapp, codEnab
     setFormKey((k) => k + 1);
   }
 
+  const hasPreorder = lines.some((line) => line.preorder === true || /\(Pre-order\)$/i.test(line.name));
   const shipping = freeShippingAbove > 0 && subtotal >= freeShippingAbove ? 0 : shippingFee;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -217,6 +219,12 @@ export function CheckoutForm({ shippingFee, freeShippingAbove, whatsapp, codEnab
             <dd className="font-display text-3xl text-gold">{inr(subtotal + shipping)}</dd>
           </div>
         </dl>
+        <div className="mt-4 space-y-2 text-xs leading-relaxed text-ivory/70">
+          <p>{shipping === 0 ? "Free standard shipping" : "Shipping charge shown above"} to serviceable Indian PIN codes.</p>
+          <p>{hasPreorder ? "Pre-order dispatch timing is item-specific and must be confirmed; ready-stock estimates do not apply." : `Ready-stock dispatch: ${policy.dispatchMin}–${policy.dispatchMax} working days; delivery: another ${policy.transitMin}–${policy.transitMax} working days.`}</p>
+          <p>Standard-size ready-made and standard-size pre-orders: request a return or exchange within {policy.returnDays} days of receipt. Custom stitching and personalised items are excluded from change-of-mind returns.</p>
+          <Link href="/shipping-returns" className="text-gold underline underline-offset-4">Full shipping, return and refund policy</Link>
+        </div>
         {error && (
           <p role="alert" className="mt-4 rounded-lg border border-burgundy bg-burgundy/30 px-4 py-3 text-sm text-ivory">
             {error}

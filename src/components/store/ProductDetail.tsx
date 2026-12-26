@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { addToBag, openBag, replaceBag } from "@/lib/store/cart";
 import { inr, type Product, type ProductImage } from "@/lib/data/types";
 import { BagIcon } from "./ProductCard";
+import { COMMERCE_POLICY as policy, expectedDispatchLabel } from "@/lib/commerce-policy";
 
 
 const ColorCtx = createContext<{ color: string; setColor: (c: string) => void }>({ color: "", setColor: () => undefined });
@@ -150,9 +151,7 @@ export function FeatureBadges({ features }: { features: string[] }) {
 export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: string }) {
   const router = useRouter();
   const preorder = product.status === "upcoming";
-  const rawDate = product.expected_at?.trim();
-  const expectedDate = rawDate ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate + "T00:00:00" : rawDate) : null;
-  const expectedText = expectedDate && Number.isFinite(expectedDate.getTime()) ? expectedDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }) : "";
+  const expectedText = expectedDispatchLabel(product.expected_at, new Date(), "long");
   const { color, setColor } = useContext(ColorCtx);
   const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
   const [qty, setQty] = useState(1);
@@ -166,6 +165,7 @@ export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: stri
       productId: product.id,
       slug: product.slug,
       name: preorder ? `${product.name} (Pre-order)` : product.name,
+      preorder,
       price: product.price,
       image: (product.images.find((i) => !i.width || !i.height || i.height >= i.width) ?? product.images[0])?.url ?? null,
       size,
@@ -259,7 +259,7 @@ export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: stri
         <div className="space-y-3">
           <p className="rounded-2xl border border-gold/25 bg-gold/5 p-4 text-sm leading-relaxed text-ivory/75">
             This piece is being stitched now. Pre-order to reserve it
-            {expectedText ? ` — expected ${expectedText}` : " — dispatch date to be confirmed"}. We ship it as soon as it is finished. A pre-order is placed on its own (not together with other items).
+            {expectedText ? ` — estimated dispatch ${expectedText}` : " — dispatch date to be confirmed"}. We confirm item-specific timing and notify you of delays and applicable cancellation or refund options. A pre-order is placed on its own (not together with other items).
           </p>
           <button
             type="button"
@@ -288,6 +288,10 @@ export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: stri
       </div>
       )}
 
+      <p className="text-xs leading-relaxed text-ivory/65">
+        {!preorder && product.stock > 0 && <>Ready-stock dispatch: {policy.dispatchMin}–{policy.dispatchMax} working days; delivery: another {policy.transitMin}–{policy.transitMax} working days. </>}
+        Standard shipping is free to serviceable Indian PIN codes. Standard-size orders are eligible for a {policy.returnDays}-day return or exchange request from receipt. <Link href="/shipping-returns" className="underline underline-offset-4">Shipping &amp; returns policy</Link>.
+      </p>
       {wa && (
         <a
           href={`https://wa.me/${wa}?text=${encodeURIComponent(enquiry)}`}

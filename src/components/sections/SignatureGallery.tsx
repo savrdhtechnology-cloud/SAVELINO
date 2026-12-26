@@ -9,6 +9,7 @@ import { MotionCard } from "@/components/site/Motion";
 import { images } from "@/lib/collections";
 import { productCover } from "@/lib/product-image";
 import { inr, type Product } from "@/lib/data/types";
+import { expectedDispatchLabel } from "@/lib/commerce-policy";
 import type { SignatureTileLink } from "@/lib/settings";
 
 type Tile = { img: StaticImageData | string; title: string; note: string; href: string; tall?: boolean; pos?: string };
@@ -91,7 +92,7 @@ export function SignatureGallery({
         href: `/shop/${soon.slug}`,
         price: soon.price,
         isProduct: true,
-        soon: soon.expected_at ? `Expected ${new Date(`${soon.expected_at}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : "In production",
+        soon: expectedDispatchLabel(soon.expected_at) ? `Estimated dispatch ${expectedDispatchLabel(soon.expected_at)}` : "Dispatch date to be confirmed",
       };
     }
     const soloImg = images[index] || tile.img;
