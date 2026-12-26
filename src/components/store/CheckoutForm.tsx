@@ -8,7 +8,7 @@ import { useBag } from "@/lib/store/cart";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { inr } from "@/lib/data/types";
 import { INDIAN_STATES as STATES } from "@/lib/states";
-import { COMMERCE_POLICY as policy } from "@/lib/commerce-policy";
+import { COMMERCE_POLICY as policy, expectedDispatchLabel, preorderDispatchDates } from "@/lib/commerce-policy";
 import type { CustomerAddress, CustomerProfile } from "@/lib/account";
 
 
@@ -30,6 +30,30 @@ export function CheckoutForm({ shippingFee, freeShippingAbove, whatsapp, codEnab
   const [formKey, setFormKey] = useState(0);
   const [pickedId, setPickedId] = useState("");
   const [saveAddr, setSaveAddr] = useState(true);
+  const preorderLines = lines.filter((line) => line.preorder === true || /\(Pre-order\)$/i.test(line.name));
+  const preorderKey = [...new Set(preorderLines.map((line) => line.productId))].sort().join("|");
+  const [dispatch, setDispatch] = useState<{ key: string; dates: Record<string, string> }>({ key: "", dates: {} });
+
+  // Bags can be saved for days; never reuse a dispatch date cached in the bag.
+  // Fetch exact public catalogue fields for the current preorder item(s). An
+  // absent or failed read deliberately shows the generic confirmation message.
+  useEffect(() => {
+    setDispatch({ key: preorderKey, dates: {} });
+    if (!preorderKey) return;
+    const db = createSupabaseBrowserClient();
+    if (!db) return;
+    let alive = true;
+    const ids = preorderKey.split("|");
+    (async () => {
+      try {
+        const { data, error } = await db.from("products").select("id,status,expected_at").in("id", ids).eq("status", "upcoming");
+        if (alive) setDispatch({ key: preorderKey, dates: error ? {} : preorderDispatchDates(data ?? [], ids) });
+      } catch {
+        if (alive) setDispatch({ key: preorderKey, dates: {} });
+      }
+    })();
+    return () => { alive = false; };
+  }, [preorderKey]);
 
   // Signed-in customers: fill contact + default address, offer their saved addresses.
   useEffect(() => {
@@ -63,7 +87,7 @@ export function CheckoutForm({ shippingFee, freeShippingAbove, whatsapp, codEnab
     setFormKey((k) => k + 1);
   }
 
-  const hasPreorder = lines.some((line) => line.preorder === true || /\(Pre-order\)$/i.test(line.name));
+  const hasPreorder = preorderLines.length > 0;
   const shipping = freeShippingAbove > 0 && subtotal >= freeShippingAbove ? 0 : shippingFee;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -221,7 +245,15 @@ export function CheckoutForm({ shippingFee, freeShippingAbove, whatsapp, codEnab
         </dl>
         <div className="mt-4 space-y-2 text-xs leading-relaxed text-ivory/70">
           <p>{shipping === 0 ? "Free standard shipping" : "Shipping charge shown above"} to serviceable Indian PIN codes.</p>
-          <p>{hasPreorder ? "Pre-order dispatch timing is item-specific and must be confirmed; ready-stock estimates do not apply." : `Ready-stock dispatch: ${policy.dispatchMin}–${policy.dispatchMax} working days; delivery: another ${policy.transitMin}–${policy.transitMax} working days.`}</p>
+          {hasPreorder ? (
+            <>
+              {preorderLines.map((line) => {
+                const date = dispatch.key === preorderKey ? expectedDispatchLabel(dispatch.dates[line.productId], new Date(), "long") : "";
+                return date ? <p key={line.key}>{line.name}: estimated dispatch starts {date}; delivery normally takes {policy.transitMin}–{policy.transitMax} working days after dispatch.</p> : null;
+              })}
+              <p>Pre-order dispatch timing is item-specific and must be confirmed; ready-stock estimates do not apply.</p>
+            </>
+          ) : <p>Ready-stock dispatch: {policy.dispatchMin}–{policy.dispatchMax} working days; delivery: another {policy.transitMin}–{policy.transitMax} working days.</p>}
           <p>Standard-size ready-made and standard-size pre-orders: request a return or exchange within {policy.returnDays} days of receipt. Custom stitching and personalised items are excluded from change-of-mind returns.</p>
           <Link href="/shipping-returns" className="text-gold underline underline-offset-4">Full shipping, return and refund policy</Link>
         </div>

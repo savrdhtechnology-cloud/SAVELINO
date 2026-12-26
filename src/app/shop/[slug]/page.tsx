@@ -10,7 +10,7 @@ import { getSiteSettings } from "@/lib/settings-server";
 import { getLiveProduct, getLiveProducts, getUpcomingProduct, getVisibleCategories } from "@/lib/data/catalog-server";
 import { inr } from "@/lib/data/types";
 import { site } from "@/lib/site";
-import { readyStockShipping, safeJsonLd, standardReturnPolicy } from "@/lib/commerce-policy";
+import { preorderShipping, readyStockShipping, safeJsonLd, standardReturnPolicy } from "@/lib/commerce-policy";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -49,7 +49,9 @@ export default async function ProductPage({ params }: Props) {
       availability: upcoming ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
       url: `${site.url}/shop/${product.slug}`,
       ...(product.sizes.length > 0 ? { hasMerchantReturnPolicy: { "@id": standardReturnPolicy(site.url)["@id"] } } : {}),
-      shippingDetails: readyStockShipping(product.status, product.stock, settings.commerce.shippingFee),
+      shippingDetails: upcoming
+        ? preorderShipping(product.status, product.expected_at, settings.commerce.shippingFee)
+        : readyStockShipping(product.status, product.stock, settings.commerce.shippingFee),
     },
   };
 

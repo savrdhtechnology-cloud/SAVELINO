@@ -7,9 +7,12 @@ import { chromium } from "playwright";
 const site = "http://127.0.0.1:43118";
 const backend = "http://127.0.0.1:43119";
 const base = { category_id:null, subtitle:"Fixture blouse", description:"Fixture blouse", compare_at_price:null, colors:[], sizes:["S","M"], features:[], sort_order:0, created_at:"2026-11-01T00:00:00Z", images:[{id:"fixture-image",url:"/branding/savlino-logo-lockup-alpha.png",position:0,width:627,height:382}], creative:null };
+const futureDate=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+const futureLabel=new Date(futureDate+"T00:00:00+05:30").toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"});
 const products = [
   {...base,id:"11111111-1111-4111-8111-111111111111",slug:"fixture-ready",sku:"FIX-READY",name:"Fixture Ready",price:1199,status:"live",stock:5},
   {...base,id:"22222222-2222-4222-8222-222222222222",slug:"fixture-preorder",sku:"FIX-PRE",name:"Fixture Preorder",price:899,status:"upcoming",stock:10,expected_at:"2020-11-10"},
+  {...base,id:"33333333-3333-4333-8333-333333333333",slug:"fixture-confirmed-preorder",sku:"FIX-DATED",name:"Fixture Confirmed Preorder",price:899,status:"upcoming",stock:10,expected_at:futureDate},
 ];
 const requests=[];
 const mock = http.createServer((req,res) => {
@@ -54,9 +57,16 @@ try{
   assert.equal(preorder.offers.hasMerchantReturnPolicy["@id"],policy.hasMerchantReturnPolicy["@id"]);
   assert(body(preorderHtml).includes("dispatch date to be confirmed"));assert(!body(preorderHtml).includes("10 November 2020"));
   assert(!("review" in preorder)&&!("aggregateRating" in preorder));
+  const datedHtml=await read("/shop/fixture-confirmed-preorder"),dated=ld(datedHtml);
+  assert.equal(dated.offers.availability,"https://schema.org/PreOrder");
+  assert.equal(dated.offers.shippingDetails.shippingDestination.addressCountry,"IN");
+  assert.equal(dated.offers.shippingDetails.shippingRate.value,0);
+  assert.deepEqual(dated.offers.shippingDetails.deliveryTime.transitTime,{"@type":"QuantitativeValue",minValue:3,maxValue:7,unitCode:"DAY"});
+  assert(!("handlingTime" in dated.offers.shippingDetails.deliveryTime));assert(!("availabilityStarts" in dated.offers));
+  assert(body(datedHtml).includes("estimated dispatch starts "+futureLabel));assert(body(datedHtml).includes("3–7 working days after dispatch"));
   const checkout=await read("/checkout");assert(checkout.includes('shippingFee\\":0'));assert(body(checkout).includes("Almost yours"));
   assert(requests.every(r=>r.startsWith("GET ")));
-  console.log("PASS actual server-rendered policy, ready product, preorder product, checkout initial configuration; browser interaction not exercised in SSR_ONLY mode");
+  console.log("PASS actual server-rendered policy, ready product, unknown and dated preorder products, checkout initial configuration; browser interaction not exercised in SSR_ONLY mode");
  }else{
  browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:["--no-sandbox","--disable-background-networking"]});
  const context=await browser.newContext();
@@ -96,6 +106,13 @@ try{
  await page.getByText("Free standard shipping to serviceable Indian PIN codes.",{exact:true}).waitFor();
  assert(requests.every(r=>r.startsWith("GET ")));
  console.log("PASS actual preorder route, no stale date, no invented shipping timeline, pre-order checkout and zero mutations");
+ assert.equal((await page.goto(site+"/shop/fixture-confirmed-preorder")).status(),200);
+ product=await getLd();assert.equal(product.offers.shippingDetails.shippingRate.value,0);assert.equal(product.offers.shippingDetails.deliveryTime.transitTime.maxValue,7);
+ assert(!("handlingTime" in product.offers.shippingDetails.deliveryTime));
+ await page.getByRole("button",{name:"M",exact:true}).click();await page.getByRole("button",{name:/Pre-order now/}).click();await page.waitForURL("**/checkout");
+ await page.getByText(new RegExp("estimated dispatch starts "+futureLabel)).waitFor();
+ assert(requests.every(r=>r.startsWith("GET ")));
+ console.log("PASS confirmed future preorder JSON-LD and current catalog date read in checkout");
  }
 }finally{
  await browser?.close();

@@ -259,7 +259,7 @@ export function BuyBox({ product, whatsapp }: { product: Product; whatsapp: stri
         <div className="space-y-3">
           <p className="rounded-2xl border border-gold/25 bg-gold/5 p-4 text-sm leading-relaxed text-ivory/75">
             This piece is being stitched now. Pre-order to reserve it
-            {expectedText ? ` — estimated dispatch ${expectedText}` : " — dispatch date to be confirmed"}. We confirm item-specific timing and notify you of delays and applicable cancellation or refund options. A pre-order is placed on its own (not together with other items).
+            {expectedText ? ` — estimated dispatch starts ${expectedText}; delivery normally takes ${policy.transitMin}–${policy.transitMax} working days after dispatch` : " — dispatch date to be confirmed"}. We confirm item-specific timing and notify you of delays and applicable cancellation or refund options. A pre-order is placed on its own (not together with other items).
           </p>
           <button
             type="button"
