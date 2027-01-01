@@ -29,7 +29,7 @@ export function ContactForm({ configured, feedback = false, product = "" }: { co
     const { error } = await inbox.insert({
       name: String(data.get("name") ?? "").trim(),
       email: String(data.get("email") ?? "").trim(),
-      phone: String(data.get("phone") ?? "").trim() || null,
+      phone: String(data.get("phone") ?? "").trim(),
       topic: String(data.get("topic") ?? ""),
       message: topic === "Product feedback"
         ? `Product: ${product || "Not specified"}\nRating: ${String(data.get("rating") || "Not provided")}\nPermission to publish review with first name/approved alias: ${data.get("publish") === "yes" ? "Yes" : "No"}\n\n${String(data.get("message") ?? "").trim()}`
