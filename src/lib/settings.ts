@@ -1,3 +1,4 @@
+import { sanitizeProductReviews, type PublishedProductReview } from "./product-reviews";
 import { BODY_FONTS, HEADING_FONTS, type BodyFont, type HeadingFont } from "./fonts";
 
 /**
@@ -216,6 +217,7 @@ export const DEFAULT_CINEMA_SLIDES: CinemaSlide[] = [
 ];
 
 export type SiteSettings = {
+  productReviews: PublishedProductReview[];
   /** The whole-website look (Appearance Studio → Website themes). More looks are added over time. */
   layout: { theme: SiteThemeId };
   brand: {
@@ -304,6 +306,7 @@ export type SiteSettings = {
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
+  productReviews: [],
   layout: { theme: "signature" },
   brand: {
     name: "SAVLINO",
@@ -385,6 +388,7 @@ export function mergeSettings(stored: unknown): SiteSettings {
   const out = structuredClone(DEFAULT_SETTINGS);
   if (!isObj(stored)) return out;
   const src = structuredClone(stored) as Record<string, unknown>;
+  out.productReviews = sanitizeProductReviews(src.productReviews);
   // Older saves kept one flat palette under theme — treat it as the dark palette.
   if (isObj(src.theme) && typeof src.theme.gold === "string" && !isObj(src.theme.dark)) {
     const t = src.theme;
