@@ -28,3 +28,10 @@ jobs:
       - run: node scripts/commerce-policy-ui.test.mjs
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+          PREVIEW_SCREENSHOTS: artifacts/storefront-preview
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storefront-preview
+          path: artifacts/storefront-preview
+          if-no-files-found: ignore

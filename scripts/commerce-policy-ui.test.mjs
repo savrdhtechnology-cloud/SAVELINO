@@ -1,16 +1,18 @@
 /* Synthetic, read-only end-to-end fixture: no production database or order submission. */
 import assert from "node:assert/strict";
 import http from "node:http";
+import { mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 
 const site = "http://127.0.0.1:43118";
 const backend = "http://127.0.0.1:43119";
-const base = { category_id:null, subtitle:"Fixture blouse", description:"Fixture blouse", compare_at_price:null, colors:[], sizes:["S","M"], features:[], sort_order:0, created_at:"2026-11-01T00:00:00Z", images:[{id:"fixture-image",url:"/branding/savlino-logo-lockup-alpha.png",position:0,width:627,height:382}], creative:null };
+const category = { id:"44444444-4444-4444-8444-444444444444",slug:"designer-blouses",name:"Designer blouses",kicker:"Designer blouses",description:"Fixture collection",image_url:"",is_visible:true,is_featured:true,sort_order:0 };
+const base = { category_id:category.id, subtitle:"Fixture blouse", description:"Fixture blouse", compare_at_price:null, colors:[], sizes:["S","M"], features:[], sort_order:0, created_at:"2026-11-01T00:00:00Z", images:[{id:"fixture-image",url:"/products/catalog-review/rani-pink-pearl-scallop-blouse/01-front.webp",position:0,width:627,height:382}], creative:null };
 const futureDate=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
 const futureLabel=new Date(futureDate+"T00:00:00+05:30").toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"});
 const products = [
-  {...base,id:"11111111-1111-4111-8111-111111111111",slug:"fixture-ready",sku:"FIX-READY",name:"Fixture Ready",price:1199,status:"live",stock:5,images:[...base.images,{id:"fixture-image-2",url:"/collections/royal-noir-hero.webp",position:1,width:450,height:550}]},
+  {...base,id:"11111111-1111-4111-8111-111111111111",slug:"fixture-ready",sku:"FIX-READY",name:"Fixture Ready",price:1199,status:"live",stock:5,images:[...base.images,{id:"fixture-image-2",url:"/products/catalog-review/rani-pink-pearl-scallop-blouse/02-back.webp",position:1,width:450,height:550}]},
   {...base,id:"22222222-2222-4222-8222-222222222222",slug:"fixture-preorder",sku:"FIX-PRE",name:"Fixture Preorder",price:899,status:"upcoming",stock:10,expected_at:"2020-11-10"},
   {...base,id:"33333333-3333-4333-8333-333333333333",slug:"fixture-confirmed-preorder",sku:"FIX-DATED",name:"Fixture Confirmed Preorder",price:899,status:"upcoming",stock:10,expected_at:futureDate},
 ];
@@ -26,7 +28,7 @@ const mock = http.createServer((req,res) => {
   let data=[];
   if(url.pathname.endsWith("/settings")) data=[{data:{commerce:{shippingFee:0,freeShippingAbove:0,returnWindowDays:7}}}];
   else if(url.pathname.endsWith("/products")) data=products.filter(p=>["status","slug"].every(k=>!url.searchParams.has(k)||url.searchParams.get(k)==="eq."+p[k]));
-  else if(url.pathname.endsWith("/categories")) data=[];
+  else if(url.pathname.endsWith("/categories")) data=[category];
   else if(url.pathname.endsWith("/user")){res.statusCode=401;return res.end('{"message":"No fixture login"}');}
   res.end(JSON.stringify(req.headers.accept==="application/vnd.pgrst.object+json"?data[0]??null:data));
 });
@@ -69,7 +71,9 @@ try{
   console.log("PASS actual server-rendered policy, ready product, unknown and dated preorder products, checkout initial configuration; browser interaction not exercised in SSR_ONLY mode");
  }else{
  browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:["--no-sandbox","--disable-background-networking"]});
- const context=await browser.newContext();
+ const context=await browser.newContext({viewport:{width:1440,height:1000}});
+ const previewDir=process.env.PREVIEW_SCREENSHOTS;
+ if(previewDir)await mkdir(previewDir,{recursive:true});
  await context.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)?r.continue():r.abort();});
  const page=await context.newPage();
  const getLd=async()=>JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
@@ -100,6 +104,7 @@ try{
  await page.keyboard.press("Escape");
  await page.getByRole("dialog").waitFor({state:"hidden"});
  await page.getByText("No published reviews yet.",{exact:true}).waitFor();
+ if(previewDir){await page.locator("#customer-reviews").screenshot({path:previewDir+"/03-customer-reviews.png"});await page.locator("[aria-label=\"Fixture Ready photo gallery\"]").screenshot({path:previewDir+"/02-product-gallery.png"});}
  await page.getByRole("link",{name:"Share feedback"}).click();
  await page.waitForURL("**/contact?topic=feedback&product=fixture-ready");
  assert.equal(await page.locator("select[name=topic]").inputValue(),"Product feedback");
@@ -109,8 +114,10 @@ try{
  await card.waitFor();
  const alternate=card.locator(".product-tile-secondary");
  assert.equal(await alternate.evaluate(el=>getComputedStyle(el).opacity),"0");
+ if(previewDir) await card.screenshot({path:previewDir+"/01a-product-card-cover.png"});
  await card.hover();
  await page.waitForFunction(el=>Number(getComputedStyle(el).opacity)>0.99,await alternate.elementHandle());
+ if(previewDir) await card.screenshot({path:previewDir+"/01b-product-card-hover.png"});
  await page.goto(site+"/shop/fixture-ready");
  await page.getByRole("button",{name:"S",exact:true}).click();
  await page.getByRole("button",{name:/Buy now/}).click();

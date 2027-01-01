@@ -1247,7 +1247,7 @@ textarea {
 }
 
 /* Same SAVLINO card shape; only the uploaded image changes on pointer/focus. */
-.product-tile-secondary { opacity: 0; pointer-events: none; transition: opacity 250ms ease; }
+.product-tile-secondary { opacity: 0; pointer-events: none; background: var(--color-noir); transition: opacity 250ms ease; }
 @media (hover: hover) and (pointer: fine) {
   .group:hover .product-tile-secondary { opacity: 1; }
 }
