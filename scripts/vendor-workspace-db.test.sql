@@ -205,3 +205,36 @@ do $$ begin
   assert (select count(*) from public.product_images)=0,'unexpected images';
   assert exists(select 1 from public.products where sku='EXISTING-SKU' and price=101 and status='live' and stock=10),'ordinary catalogue changed unexpectedly';
 end $$;
+
+-- Simulate elapsed time only in disposable fixture: no production trigger changes.
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+update public.vendor_partners set status='approved',agreement_ref='Fixture agreement',media_permission=true where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+do $$
+declare l uuid;
+begin
+  select id into l from public.vendor_listing_drafts where vendor_item_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  perform public.review_vendor_product_draft(l,'review','Fixture restored review');
+  update public.vendor_items set price_paise=301 where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  begin perform public.review_vendor_product_draft(l,'review','Fractional price must fail'); assert false,'fractional rupee accepted'; exception when raise_exception then null; end;
+  update public.vendor_items set price_paise=100 where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  begin perform public.review_vendor_product_draft(l,'review','Zero margin must fail'); assert false,'zero margin accepted'; exception when raise_exception then null; end;
+  update public.vendor_items set price_paise=300 where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  perform public.review_vendor_product_draft(l,'review','Fixture final valid review');
+end $$;
+reset role;
+alter table public.vendor_items disable trigger vendor_item_guard;
+alter table public.vendor_items disable trigger hold_vendor_listing_item;
+update public.vendor_items set stock_at=now()-interval '25 hours' where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+alter table public.vendor_items enable trigger vendor_item_guard;
+alter table public.vendor_items enable trigger hold_vendor_listing_item;
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $$
+declare l uuid;
+begin
+  select id into l from public.vendor_listing_drafts where vendor_item_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  begin perform public.simulate_vendor_quote(l,1,'upi'); assert false,'stale-stock quote allowed'; exception when raise_exception then null; end;
+  begin perform public.review_vendor_product_draft(l,'review','Stale stock must fail'); assert false,'stale-stock review allowed'; exception when raise_exception then null; end;
+end $$;
+reset role;
