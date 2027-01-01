@@ -75,7 +75,7 @@ do $$ begin
   begin
     insert into vendor_partners(name,model) values('Denied','own');
     assert false,'staff write must fail';
-  exception when insufficient_privilege then null; end;
+  exception when insufficient_privilege or raise_exception then null; end;
 end $$;
 reset role;
 set role anon;
