@@ -8,7 +8,7 @@ set role anon;
 select set_config('request.jwt.claim.sub','',false);
 do $$
 declare customer jsonb:='{"name":"Fixture Shopper","phone":"9999990002","email":"shopper@example.invalid","address":"Fixture test lane","city":"Bhopal","state":"MP","pincode":"462001"}';
-declare q jsonb;
+q jsonb;
 begin
   begin
     perform public.place_order(jsonb_build_object('customer',customer,'payment','cod','items',jsonb_build_array(jsonb_build_object('productId',current_setting('fixture.mapped_product'),'qty',1))));
