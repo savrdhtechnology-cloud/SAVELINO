@@ -2,25 +2,33 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Panel, Field, Area, Empty, Skeleton, ICONS, toast, fmtDate, fmtDateTime } from "@/components/crm/ui";
+import { Panel, Field, Area, Empty, Skeleton, Select, ICONS, toast, fmtDate, fmtDateTime } from "@/components/crm/ui";
 import { useLoad } from "@/components/crm/data";
-import { errMsg, fetchApprovals, fetchEvents, fetchOrders, fetchRevisions, rpc, type DlDesign, type TailorOrder } from "./data";
+import { errMsg, fetchApprovals, fetchEvents, fetchOrders, fetchRevisions, fetchSizes, rpc, type DlDesign, type TailorOrder } from "./data";
 import { ErrorBox, OrderPill } from "./shared";
+import { PRODUCTION_SIZES, isDefaultSize, orderedSizes, validQuantity } from "@/lib/designlab/worker-card";
+import { OrderWorkerCardLinks } from "./WorkerCardLinks";
 
 export const totalQty = (o: Pick<TailorOrder, "designlab_order_items">) => (o.designlab_order_items ?? []).reduce((n, i) => n + i.quantity, 0);
 
 /** Creates a tailor job card for ONE design from its approved, sample-verified pattern revisions. */
 export function CreateOrderForm({ design, onCreated }: { design: DlDesign; onCreated: (id: string) => void }) {
   const revs = useLoad(() => fetchRevisions(design.id), [design.id]);
+  const sizes = useLoad(fetchSizes, []);
+  const [sampleSize,setSampleSize]=useState("M");
+  const [showExtra,setShowExtra]=useState(false);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [f, setF] = useState({ fabric: design.fabric, lining: design.lining, color: design.color, tailor: "", phone: "", delivery: "", instructions: "", notes: "" });
   const [busy, setBusy] = useState(false);
   const usable = useMemo(() => (revs.data ?? []).filter((r) => r.status === "approved" && r.sample_verified), [revs.data]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const items = usable.map((r) => ({ revision_id: r.id, quantity: Math.floor(Number(qty[r.id] || 0)) })).filter((i) => i.quantity > 0);
+  const visibleRevs=orderedSizes(usable.map(r=>r.size_label)).filter(s=>showExtra||isDefaultSize(s)).flatMap(s=>usable.filter(r=>r.size_label===s));
+  const invalidQty=visibleRevs.some(r=>qty[r.id] && Number(qty[r.id])!==0 && !validQuantity(Number(qty[r.id])));
+  const items = visibleRevs.map((r) => ({ revision_id: r.id, quantity: Number(qty[r.id] || 0) })).filter((i) => validQuantity(i.quantity));
   const total = items.reduce((n, i) => n + i.quantity, 0);
 
   const create = async () => {
+    if(invalidQty) return toast("Enter a whole quantity from 1 to 10,000", "error");
     if (items.length === 0) return toast("Enter a quantity for at least one size", "error");
     setBusy(true);
     try {
@@ -35,6 +43,17 @@ export function CreateOrderForm({ design, onCreated }: { design: DlDesign; onCre
   if (revs.error) return <ErrorBox message={revs.error} retry={revs.reload} />;
   return (
     <Panel title={`New job card · ${design.design_code}`} icon={ICONS.draft}>
+      <div className="mb-5 rounded-xl border p-3 space-y-2" style={{borderColor:"var(--crm-border)"}}>
+        <p className="text-sm font-semibold">Sample-only worker card · नाप verify करें</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <Select label="Size to verify" aria-label="Size to verify" value={sampleSize} onChange={e=>setSampleSize(e.target.value)}>
+            {PRODUCTION_SIZES.map(s=><option key={s} value={s}>{s}</option>)}
+            <optgroup label="Additional sizes (manual only)">{orderedSizes([...(sizes.data??[]).map(s=>s.size_label),...(revs.data??[]).map(r=>r.size_label)]).filter(s=>!isDefaultSize(s)).map(s=><option key={s} value={s}>{s}</option>)}</optgroup>
+          </Select>
+          <a className="crm-btn" target="_blank" rel="noreferrer" href={`/admin/print/designlab/worker/${design.id}?size=${encodeURIComponent(sampleSize)}`}>Preview sample card / PDF</a>
+        </div>
+        <p className="text-xs crm-muted">No live order, no cutting dimensions, no automated message. Assign and release a verified job in Production Tracker to share its exact size instructions.</p>
+      </div>
       {usable.length === 0 ? (
         <Empty icon={ICONS.shield} title="No approved pattern yet">
           A job card can only use a pattern that a tailor has verified against a physical sample and an admin has approved. Open the <b>Measurements</b> and <b>Pattern & Cutting</b> tabs of this design.
@@ -42,9 +61,11 @@ export function CreateOrderForm({ design, onCreated }: { design: DlDesign; onCre
       ) : (
         <div className="space-y-4">
           <div>
-            <p className="crm-label">Approved pattern revisions — quantity per size</p>
+            <p className="crm-label">Approved pattern revisions — quantity per size (default S · M · L)</p>
+            {usable.some(r=>!isDefaultSize(r.size_label))&&<label className="my-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={showExtra} onChange={e=>setShowExtra(e.target.checked)}/> Include additional approved sizes (XL etc.)</label>}
+            {PRODUCTION_SIZES.some(s=>!usable.some(r=>r.size_label===s))&&<p className="text-xs crm-muted mt-2">Awaiting approved pattern: {PRODUCTION_SIZES.filter(s=>!usable.some(r=>r.size_label===s)).join(" · ")}. Verify these sizes in Pattern & Cutting.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
-              {usable.map((r) => (
+              {visibleRevs.map((r) => (
                 <label key={r.id} className="flex items-center justify-between gap-3 rounded-xl border p-3 text-sm" style={{ borderColor: "var(--crm-border)" }}>
                   <span>Size <b>{r.size_label}</b> <span className="crm-muted">· rev {r.revision}</span></span>
                   <input type="number" min={0} max={10000} className="crm-input !w-24 !py-1.5" aria-label={`Quantity size ${r.size_label}`} value={qty[r.id] ?? ""} onChange={(e) => setQty({ ...qty, [r.id]: e.target.value })} placeholder="0" />
@@ -63,7 +84,7 @@ export function CreateOrderForm({ design, onCreated }: { design: DlDesign; onCre
           </div>
           <div className="flex items-center justify-between">
             <p className="text-sm crm-muted">{total} piece{total === 1 ? "" : "s"} in total</p>
-            <button className="crm-btn crm-btn-gold" disabled={busy || total === 0} onClick={create}>{busy ? "Creating…" : "Create job card"}</button>
+            <button className="crm-btn crm-btn-gold" disabled={busy || total === 0 || invalidQty} onClick={create}>{busy ? "Creating…" : "Create job card"}</button>
           </div>
         </div>
       )}
@@ -91,6 +112,7 @@ export function JobCardTab({ design }: { design: DlDesign }) {
               <div className="flex flex-wrap items-center gap-2">
                 <OrderPill status={o.status} />
                 <Link className="crm-btn" href={`/admin/designlab/tracker?order=${o.id}`}>Track</Link>
+                <OrderWorkerCardLinks order={o} />
                 <a className="crm-btn" href={`/admin/print/designlab/${o.id}`} target="_blank" rel="noreferrer">Print / PDF</a>
               </div>
             </li>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fragment, type CSSProperties } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient, getSessionContext, isStaffRole } from "@/lib/supabase/server";
+import { visibleWorkerNotes } from "@/lib/designlab/worker-card";
 import { MEASURE_FIELDS } from "@/lib/designlab/fields";
 import { PrintButton } from "../PrintButton";
 
@@ -46,7 +47,9 @@ export default async function JobCardPrint({ params }: { params: Promise<{ order
     if (r.status !== "approved") problems.push(`size ${r.size_label} pattern is ${r.status}`);
     if (!r.sample_verified) problems.push(`size ${r.size_label} not verified against the physical sample`);
   }
-  if (order.status === "draft") problems.push("order is still a draft");
+  if (!["assigned", "cutting", "stitching", "finishing", "qc", "completed"].includes(order.status)) problems.push("order has not been assigned and released");
+  if (design.archived) problems.push("design is archived");
+  if (!items.length || items.some(i=>!revs.some(r=>r.id===i.revision_id&&r.size_label===i.size_label))) problems.push("one or more exact job revisions are unavailable");
   if (order.status === "cancelled") problems.push("order is cancelled");
   const ready = problems.length === 0;
   const total = items.reduce((n, i) => n + i.quantity, 0);
@@ -75,7 +78,7 @@ export default async function JobCardPrint({ params }: { params: Promise<{ order
         </header>
 
         <div style={{ margin: "10px 0", padding: 8, border: `2px solid ${ready ? "#2e7d32" : "#b71c1c"}`, color: ready ? "#2e7d32" : "#b71c1c", fontWeight: 700, fontSize: 13 }}>
-          {ready ? "APPROVED FOR PRODUCTION — pattern approved and verified against physical sample" : `NOT PRODUCTION-READY — ${problems.join("; ")}`}
+          {ready ? (order.status==="completed"?"COMPLETED — historical job, not a new cutting instruction":"APPROVED FOR PRODUCTION — assigned job with approved, sample-verified pattern") : `NOT PRODUCTION-READY — ${problems.join("; ")}`}
         </div>
 
         <section style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
@@ -121,7 +124,7 @@ export default async function JobCardPrint({ params }: { params: Promise<{ order
         <h3 style={{ fontSize: 14, margin: "14px 0 4px" }}>Cutting &amp; stitching instructions</h3>
         <div style={{ ...cell, whiteSpace: "pre-wrap", minHeight: 50 }}>
           {design.stitching_notes && <p style={{ margin: "0 0 6px" }}><b>Design:</b> {design.stitching_notes}</p>}
-          {revs.map((r) => (r.cutting_notes || r.stitching_notes) ? <p key={r.id} style={{ margin: "0 0 6px" }}><b>Size {r.size_label}:</b> {[r.cutting_notes, r.stitching_notes].filter(Boolean).join(" · ")}</p> : null)}
+          {revs.map((r) => (r.cutting_notes || r.stitching_notes) ? <p key={r.id} style={{ margin: "0 0 6px" }}><b>Size {r.size_label}:</b> {[visibleWorkerNotes(r.cutting_notes), r.stitching_notes].filter(Boolean).join(" · ")}</p> : null)}
           {order.instructions && <p style={{ margin: 0 }}><b>Special:</b> {order.instructions}</p>}
         </div>
 

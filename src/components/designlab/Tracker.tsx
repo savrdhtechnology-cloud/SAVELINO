@@ -7,6 +7,7 @@ import { PageHeader, Panel, Field, Area, Select, Drawer, Empty, Skeleton, ICONS,
 import { db, must, useLoad } from "@/components/crm/data";
 import { ORDER_FLOW, ORDER_LABEL, coverOf, errMsg, fetchEvents, fetchOrders, rpc, type OrderItem, type OrderStatus, type TailorOrder } from "./data";
 import { DesignLabNav, ErrorBox, OrderPill, Photo } from "./shared";
+import { OrderWorkerCardLinks } from "./WorkerCardLinks";
 import { totalQty } from "./JobCardTab";
 
 type ProductLite = { id: string; name: string; sku: string | null; stock: number };
@@ -124,7 +125,7 @@ function OrderDetail({ order: o, onChanged }: { order: TailorOrder; onChanged: (
           <span className="h-24 w-20 overflow-hidden rounded-xl border" style={{ borderColor: "var(--crm-border)" }}><Photo src={o.designlab_designs ? coverOf(o.designlab_designs) : null} alt="" className="h-full w-full object-cover" /></span>
           <div className="text-sm"><p className="crm-serif text-xl">{o.designlab_designs?.name}</p><Link className="crm-accent underline" href={`/admin/designlab/designs/${o.designlab_designs?.design_code}`}>{o.designlab_designs?.design_code}</Link><p className="crm-muted">{totalQty(o)} pcs · {items.map((i) => `${i.size_label}×${i.quantity}`).join(", ")}</p></div>
         </div>
-        <div className="flex items-center gap-2"><OrderPill status={o.status} /><a className="crm-btn" href={`/admin/print/designlab/${o.id}`} target="_blank" rel="noreferrer">Print / PDF</a></div>
+        <div className="flex items-center gap-2"><OrderPill status={o.status} /><OrderWorkerCardLinks order={o} /><a className="crm-btn" href={`/admin/print/designlab/${o.id}`} target="_blank" rel="noreferrer">Print / PDF</a></div>
       </div>
 
       <ol className="flex flex-wrap gap-1.5 text-[0.7rem]" aria-label="Progress">
