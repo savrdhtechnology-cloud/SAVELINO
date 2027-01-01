@@ -16,6 +16,14 @@ const products = [
   {...base,id:"22222222-2222-4222-8222-222222222222",slug:"fixture-preorder",sku:"FIX-PRE",name:"Fixture Preorder",price:899,status:"upcoming",stock:10,expected_at:"2020-11-10"},
   {...base,id:"33333333-3333-4333-8333-333333333333",slug:"fixture-confirmed-preorder",sku:"FIX-DATED",name:"Fixture Confirmed Preorder",price:899,status:"upcoming",stock:10,expected_at:futureDate},
 ];
+const showcaseSlugs=["peacock-blue-gold-tassel-blouse","rani-pink-pearl-scallop-blouse","mirror-work-multicolour-blouse","sunshine-bloom","lavender-designer-blouse"];
+const showcasePrices=[3299,2699,2699,999,799];
+const hiddenCategory={...category,id:"55555555-5555-4555-8555-555555555555",slug:"sarees"};
+products.push(...[...showcaseSlugs].reverse().map((slug,index)=>({
+ ...base,id:`66666666-6666-4666-8666-66666666666${index}`,slug,sku:"EDIT-"+index,name:slug,price:showcasePrices[showcaseSlugs.indexOf(slug)],status:"live",stock:3,
+ images:[...base.images,{id:"fixture-alternate",url:"/products/catalog-review/rani-pink-pearl-scallop-blouse/02-back.webp",position:1,width:450,height:550}]
+})), {...base,id:"77777777-7777-4777-8777-777777777777",slug:"out-of-stock",name:"Out of Stock",price:9999,status:"live",stock:0},
+ {...base,id:"88888888-8888-4888-8888-888888888888",category_id:hiddenCategory.id,slug:"hidden-category",name:"Hidden Category",price:9999,status:"live",stock:99});
 const requests=[];
 const mock = http.createServer((req,res) => {
   const url=new URL(req.url,backend);
@@ -26,16 +34,24 @@ const mock = http.createServer((req,res) => {
   requests.push(req.method+" "+url.pathname);
   if(req.method!=="GET"){res.statusCode=405;return res.end('{"message":"No mutations in fixture"}');}
   let data=[];
-  if(url.pathname.endsWith("/settings")) data=[{data:{commerce:{shippingFee:0,freeShippingAbove:0,returnWindowDays:7}}}];
+  if(url.pathname.endsWith("/settings")) data=[{data:{layout:{theme:"cinema"},commerce:{shippingFee:0,freeShippingAbove:0,returnWindowDays:7}}}];
   else if(url.pathname.endsWith("/products")) data=products.filter(p=>["status","slug"].every(k=>!url.searchParams.has(k)||url.searchParams.get(k)==="eq."+p[k]));
-  else if(url.pathname.endsWith("/categories")) data=[category];
+  else if(url.pathname.endsWith("/categories")) data=[category,hiddenCategory];
   else if(url.pathname.endsWith("/user")){res.statusCode=401;return res.end('{"message":"No fixture login"}');}
   res.end(JSON.stringify(req.headers.accept==="application/vnd.pgrst.object+json"?data[0]??null:data));
 });
 await new Promise((resolve,reject)=>{mock.once("error",reject);mock.listen(43119,"127.0.0.1",resolve);});
-const useBuilt=process.env.TEST_BUILT==="1";
+const buildFixture=process.env.BUILD_FIXTURE==="1";
+const useBuilt=buildFixture||process.env.TEST_BUILT==="1";
 const fixtureEnv={...process.env,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public-anon",NEXT_TELEMETRY_DISABLED:"1"};
-if(!useBuilt)fixtureEnv.NEXT_PUBLIC_SITE_URL=site;
+if(!useBuilt||buildFixture)fixtureEnv.NEXT_PUBLIC_SITE_URL=site;
+// Next dev can recompile the client manifest during a second viewport navigation.
+// Exercise a fresh production build against the very same isolated HTTP backend in CI.
+if(buildFixture){
+ const build=spawn(process.execPath,["node_modules/next/dist/bin/next","build"],{env:fixtureEnv,stdio:"inherit"});
+ const exit=await new Promise((resolve,reject)=>{build.once("error",reject);build.once("exit",resolve)});
+ if(exit!==0){mock.close();throw Error("Fixture production build failed: "+exit);}
+}
 const next=spawn(process.execPath,["node_modules/next/dist/bin/next",useBuilt?"start":"dev","--hostname","127.0.0.1","--port","43118"],{
  env:fixtureEnv,stdio:["ignore","pipe","pipe"]
 });
@@ -77,6 +93,38 @@ try{
  await context.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)?r.continue():r.abort();});
  const page=await context.newPage();
  const getLd=async()=>JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
+ assert.equal((await page.goto(site+"/")).status(),200);
+ const showcase=page.getByRole("region",{name:"Shop our edit"});
+ await showcase.waitFor();
+ const cards=showcase.locator("li a");
+ assert.deepEqual(await cards.evaluateAll(els=>els.map(el=>el.getAttribute("href"))),showcaseSlugs.map(s=>"/shop/"+s));
+ assert.deepEqual(await cards.evaluateAll(els=>els.map(el=>Number(el.textContent.match(/₹([\d,]+)/)?.[1].replaceAll(",","")))),showcasePrices);
+ const desktopBounds=await cards.evaluateAll(els=>els.map(el=>({top:el.getBoundingClientRect().top,width:el.getBoundingClientRect().width})));
+ assert(desktopBounds.every(rect=>Math.abs(rect.top-desktopBounds[0].top)<1&&Math.abs(rect.width-desktopBounds[0].width)<1));
+ assert((await cards.first().locator("img").first().getAttribute("src")).includes("model-cover.webp"));
+ const hover=cards.first().locator(".product-tile-secondary");
+ assert.equal(await hover.evaluate(el=>getComputedStyle(el).opacity),"0");
+ await cards.first().hover();
+ await page.waitForFunction(el=>Number(getComputedStyle(el).opacity)>0.99,await hover.elementHandle());
+ await page.mouse.move(0,0);
+ if(previewDir)await showcase.screenshot({path:previewDir+"/04-homepage-edit.png"});
+ const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await mobile.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)?r.continue():r.abort();});
+ const mobilePage=await mobile.newPage();
+ assert.equal((await mobilePage.goto(site+"/")).status(),200);
+ const mobileShowcase=mobilePage.getByRole("region",{name:"Shop our edit"});
+ await mobileShowcase.waitFor();
+ const rail=mobileShowcase.locator("ul");
+ assert(await rail.evaluate(el=>el.scrollWidth>el.clientWidth));
+ assert(await mobilePage.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+ assert.equal(await mobileShowcase.locator(".product-tile-secondary").first().evaluate(el=>getComputedStyle(el).opacity),"0");
+ if(previewDir)await mobileShowcase.screenshot({path:previewDir+"/05-homepage-edit-mobile.png"});
+ await rail.evaluate(el=>{el.scrollLeft=el.scrollWidth});
+ await mobilePage.waitForFunction(el=>el.scrollLeft>0,await rail.elementHandle());
+ await mobileShowcase.getByRole("link",{name:/lavender-designer-blouse/}).tap();
+ await mobilePage.waitForURL("**/shop/lavender-designer-blouse",{waitUntil:"commit"});
+ await mobile.close();
+ console.log("PASS curated five ready-stock homepage cards, correct amounts and model cover, desktop hover, mobile rail and product link");
  assert.equal((await page.goto(site+"/shipping-returns")).status(),200);
  const policy=await getLd();
  assert.equal(policy.hasMerchantReturnPolicy.merchantReturnDays,7);
