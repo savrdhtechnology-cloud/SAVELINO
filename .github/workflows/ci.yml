@@ -41,17 +41,35 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+  browser:
+    name: Isolated browser regression (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [storefront, vendor]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: node scripts/commerce-policy-ui.test.mjs
+        if: matrix.suite == 'storefront'
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           PREVIEW_SCREENSHOTS: artifacts/storefront-preview
       - run: node scripts/vendor-workspace-ui.test.mjs
+        if: matrix.suite == 'vendor'
         env:
-          PREVIEW_SCREENSHOTS: artifacts/storefront-preview
+          NEXT_TELEMETRY_DISABLED: "1"
+          PREVIEW_SCREENSHOTS: artifacts/vendor-preview
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: storefront-preview
-          path: artifacts/storefront-preview
+          name: ${{ matrix.suite }}-preview
+          path: artifacts/${{ matrix.suite }}-preview
           if-no-files-found: ignore
+          overwrite: true

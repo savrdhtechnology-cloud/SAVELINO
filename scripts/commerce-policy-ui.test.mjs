@@ -106,7 +106,7 @@ try{
  await page.getByText("No published reviews yet.",{exact:true}).waitFor();
  if(previewDir){await page.locator("#customer-reviews").screenshot({path:previewDir+"/03-customer-reviews.png"});await page.locator("[aria-label=\"Fixture Ready photo gallery\"]").screenshot({path:previewDir+"/02-product-gallery.png"});}
  await page.getByRole("link",{name:"Share feedback"}).click();
- await page.waitForURL("**/contact?topic=feedback&product=fixture-ready");
+ await page.waitForURL("**/contact?topic=feedback&product=fixture-ready",{waitUntil:"commit"});
  assert.equal(await page.locator("select[name=topic]").inputValue(),"Product feedback");
  await page.getByText("Feedback for: fixture-ready").waitFor();
  await page.goto(site+"/shop");
@@ -121,7 +121,7 @@ try{
  await page.goto(site+"/shop/fixture-ready");
  await page.getByRole("button",{name:"S",exact:true}).click();
  await page.getByRole("button",{name:/Buy now/}).click();
- await page.waitForURL("**/checkout");
+ await page.waitForURL("**/checkout",{waitUntil:"commit"});
  await page.getByText("Ready-stock dispatch: 2–3 working days; delivery: another 3–7 working days.",{exact:true}).waitFor();
  await page.getByText("Free standard shipping to serviceable Indian PIN codes.",{exact:true}).waitFor();
  console.log("PASS ready product JSON-LD, Buy Now to checkout, shipping rate/timing");
@@ -132,7 +132,7 @@ try{
  assert(productText.includes("dispatch date to be confirmed"));assert(!productText.includes("10 November 2020"));assert(!productText.includes("Ready-stock dispatch"));
  await page.getByRole("button",{name:"M",exact:true}).click();
  await page.getByRole("button",{name:/Pre-order now/}).click();
- await page.waitForURL("**/checkout");
+ await page.waitForURL("**/checkout",{waitUntil:"commit"});
  await page.getByText("Pre-order dispatch timing is item-specific and must be confirmed; ready-stock estimates do not apply.",{exact:true}).waitFor();
  await page.getByText("Free standard shipping to serviceable Indian PIN codes.",{exact:true}).waitFor();
  assert(requests.every(r=>r.startsWith("GET ")));
@@ -140,7 +140,7 @@ try{
  assert.equal((await page.goto(site+"/shop/fixture-confirmed-preorder")).status(),200);
  product=await getLd();assert.equal(product.offers.shippingDetails.shippingRate.value,0);assert.equal(product.offers.shippingDetails.deliveryTime.transitTime.maxValue,7);
  assert(!("handlingTime" in product.offers.shippingDetails.deliveryTime));
- await page.getByRole("button",{name:"M",exact:true}).click();await page.getByRole("button",{name:/Pre-order now/}).click();await page.waitForURL("**/checkout");
+ await page.getByRole("button",{name:"M",exact:true}).click();await page.getByRole("button",{name:/Pre-order now/}).click();await page.waitForURL("**/checkout",{waitUntil:"commit"});
  await page.getByText(new RegExp("estimated dispatch starts "+futureLabel)).waitFor();
  assert(requests.every(r=>r.startsWith("GET ")));
  console.log("PASS confirmed future preorder JSON-LD and current catalog date read in checkout");
