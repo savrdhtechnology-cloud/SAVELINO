@@ -108,6 +108,9 @@ begin
     if old.status <> 'draft' or new.status <> 'reviewed' or (old.item_id, old.kind, old.reference, old.quantity, old.amount_paise) is distinct from (new.item_id,new.kind,new.reference,new.quantity,new.amount_paise) then
       raise exception 'Only review a draft unchanged';
     end if;
+    if new.kind = 'forward' and not exists(select 1 from vendor_items i join vendor_brands b on b.id=i.brand_id join vendor_partners v on v.id=b.vendor_id where i.id=new.item_id and v.status='approved' and i.stock>=new.quantity and i.stock_at>=now()-interval '24 hours') then
+      raise exception 'Review requires approved partner and fresh stock; this is not a reservation';
+    end if;
     new.reviewed_at := now(); new.reviewed_by := auth.uid();
   end if;
   return new;

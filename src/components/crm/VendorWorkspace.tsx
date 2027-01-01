@@ -123,7 +123,7 @@ export function VendorWorkspace() {
             <Select label="Record type" value={kind} onChange={e=>setKind(e.target.value as Entry["kind"])}><option value="forward">Order forwarding draft</option><option value="sale">Documented completed sale</option><option value="return">Return / refund reconciliation</option><option value="settlement">Vendor settlement reconciliation</option></Select>
             <Field label="Internal order / evidence reference (not customer data)" name="ref" required maxLength={100}/><Field label="Quantity" name="quantity" required defaultValue="1" inputMode="numeric"/>
             {kind!=="forward"&&<Field label="Documented total amount (₹)" name="amount" required inputMode="decimal"/>}
-            <p className="text-xs crm-muted">This does not send an order, initiate a refund, or pay a vendor. Review is a manual evidence check only.</p>
+            <p className="text-xs crm-muted">This does not reserve stock, send an order, initiate a refund, or pay a vendor. Review is a manual evidence check only.</p>
             <button disabled={busy||!operationItemId} className={button}>Create internal draft</button>
           </form>
         </Panel>
