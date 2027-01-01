@@ -68,7 +68,7 @@ try{
   await page.goto(site+"/admin/vendors");
   await page.getByRole("button",{name:"Partner applications"}).click();
   await page.getByRole("button",{name:/Fixture Partner/}).click();
-  await page.getByText("fixture@example.invalid",{exact:true}).waitFor();
+  await page.locator("dl").getByText("fixture@example.invalid",{exact:true}).waitFor();
   if(preview)await page.screenshot({path:preview+"/02-partner-admin-inbox.png",fullPage:true});
   await page.getByLabel("Internal review note (required)").fill("Fixture review");
   await page.getByRole("button",{name:"Mark reviewed"}).click();
