@@ -1,6 +1,7 @@
 /* Disposable loopback-only mock for the real authenticated UI. No live database, messages, publication, or external APIs. */
 import assert from "node:assert/strict";
 import http from "node:http";
+import {deflateSync} from "node:zlib";
 import {mkdir} from "node:fs/promises";
 import {spawn} from "node:child_process";
 import {chromium} from "playwright";
@@ -9,8 +10,13 @@ const uid="11111111-2222-4333-8444-555555555555",iid="33333333-3333-4333-8333-33
 const user={id:uid,aud:"authenticated",role:"authenticated",email:"fixture@example.invalid",app_metadata:{},user_metadata:{},created_at:"2026-01-01T00:00:00Z"};
 const jwt=r=>["eyJhbGciOiJub25lIn0",Buffer.from(JSON.stringify({sub:uid,role:"authenticated",fixtureRole:r,exp:Math.floor(Date.now()/1000)+3600})).toString("base64url"),"fixture"].join(".");
 const session=r=>"base64-"+Buffer.from(JSON.stringify({access_token:jwt(r),refresh_token:"fixture",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user})).toString("base64url");
-const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WlZaS4AAAAASUVORK5CYII=","base64");
-let tasks=[],receipts=[],artifacts=[],uploads=[],writes=[],readMessages=[];
+// Actual decodable synthetic artwork (128×96; three colored regions), not a placeholder pixel.
+function chunk(type,data){const b=Buffer.concat([Buffer.from(type),data]);let crc=0xffffffff;for(const octet of b){crc^=octet;for(let i=0;i<8;i++)crc=(crc>>>1)^(crc&1?0xedb88320:0);}const head=Buffer.alloc(4),tail=Buffer.alloc(4);head.writeUInt32BE(data.length);tail.writeUInt32BE((crc^0xffffffff)>>>0);return Buffer.concat([head,b,tail]);}
+const header=Buffer.alloc(13);header.writeUInt32BE(128,0);header.writeUInt32BE(96,4);header[8]=8;header[9]=2;
+const pixels=Buffer.alloc(96*(1+128*3));for(let y=0;y<96;y++)for(let x=0;x<128;x++){const at=y*385+1+x*3;const color=x<43?[111,17,42]:x<86?[235,196,113]:[247,237,224];pixels.set(color,at);}
+const png=Buffer.concat([Buffer.from("89504e470d0a1a0a","hex"),chunk("IHDR",header),chunk("IDAT",deflateSync(pixels)),chunk("IEND",Buffer.alloc(0))]);
+let tasks=[],receipts=[],artifacts=[],uploads=[],writes=[],readMessages=[],previewGets=[];
+let denyPreview=false,wrongPreviewMime=false;
 let msg={id:iid,topic:"Ready-made sizing",handled:false,created_at:"2027-01-01T00:00:00Z",name:"Synthetic Visitor",email:"fixture@example.invalid",phone:"",message:"Fixture inquiry about sizing, never a real customer."};
 const event=(t,type,note,source="admin",ref="")=>receipts.unshift({id:crypto.randomUUID(),task_id:t.id,event_type:type,task_status:t.status,source,note,evidence_ref:ref,actor:uid,recorded_at:new Date().toISOString(),workforce_tasks:{title:t.title,role_key:t.role_key}});
 const mock=http.createServer(async(req,res)=>{
@@ -47,7 +53,7 @@ const mock=http.createServer(async(req,res)=>{
    if(kind==="workforce_handle_inquiry"){const t=tasks.find(t=>t.id===p.p_task);assert.equal(t.status,"complete");assert.equal(t.inquiry_id,iid);assert.equal(p.p_version,t.version);msg.handled=true;t.version++;event(t,"inquiry_handled",p.p_note,"website_inbox",p.p_ref);return res.end("true");}
    res.statusCode=405;return res.end('{"message":"Unexpected fixture mutation"}');
  }
- if(req.method==="GET"&&admin&&u.pathname.includes("/storage/v1/object/")&&u.pathname.includes("/workforce-private/")){res.setHeader("Content-Type","image/png");return res.end(png);}
+ if(req.method==="GET"&&admin&&u.pathname.includes("/storage/v1/object/")&&u.pathname.includes("/workforce-private/")){previewGets.push(u.pathname);if(denyPreview){res.statusCode=403;return res.end('{"message":"Fixture private access denied"}');}if(wrongPreviewMime){res.setHeader("Content-Type","text/html");return res.end("<p>Unexpected fixture MIME</p>");}res.setHeader("Content-Type","image/png");return res.end(png);}
  if(!["GET","HEAD"].includes(req.method)){res.statusCode=405;return res.end('{"message":"Unsupported method"}');}
  if(u.pathname.endsWith("/profiles"))return res.end(JSON.stringify({role:role??"none",full_name:"Fixture staff"}));
  let data=u.pathname.endsWith("/settings")?[{data:{}}]:[];
@@ -74,7 +80,8 @@ let browser;
 try{
  for(let i=0;i<90;i++){try{if((await fetch(site+"/admin/login")).ok)break}catch{}if(i===89)throw Error("Fixture route not ready");await new Promise(r=>setTimeout(r,1000));}
  browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:["--no-sandbox","--disable-background-networking"]});
- const ctx=await browser.newContext({viewport:{width:1440,height:1000},permissions:["clipboard-read","clipboard-write"]});
+ const ctx=await browser.newContext({viewport:{width:1440,height:1000},permissions:["clipboard-read","clipboard-write"],acceptDownloads:true});
+ await ctx.addInitScript(()=>{window.__previewRevoked=[];const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=url=>{window.__previewRevoked.push(url);revoke(url);};});
  await ctx.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)||u.startsWith("blob:")?r.continue():r.abort()});
  const anon=await ctx.request.get(site+"/admin/workforce",{maxRedirects:0});assert([302,307,308].includes(anon.status()));
  await ctx.addCookies([{name:"sb-127-auth-token",value:session("staff"),url:site}]);
@@ -107,15 +114,35 @@ try{
  await page.getByRole("checkbox",{name:/actual owned or authorized/}).check();
  await page.getByRole("button",{name:"Save private draft output"}).click();
  await page.getByRole("heading",{name:"Fixture original creative"}).waitFor();
- await page.getByRole("button",{name:"Preview private file"}).click();
- await page.getByRole("img",{name:"Fixture original creative"}).waitFor();
+ const artwork=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Fixture original creative"})});
+ await artwork.scrollIntoViewIfNeeded();
+ const inline=artwork.getByRole("img",{name:"Fixture original creative",exact:true});
+ await inline.waitFor();await page.waitForFunction(el=>el.naturalWidth===128&&el.naturalHeight===96,await inline.elementHandle());
+ assert.match(await inline.getAttribute("src"),/^blob:/);
+ assert(previewGets.length>=1,"inline preview must use authenticated private storage");
+ await artwork.getByRole("button",{name:"Enlarge Fixture original creative"}).click();
+ await page.getByRole("dialog",{name:"Larger artwork: Fixture original creative"}).waitFor();
+ assert.match(await page.getByRole("img",{name:"Larger view of Fixture original creative"}).getAttribute("src"),/^blob:/);
+ await page.keyboard.press("Escape");
+ await page.getByRole("dialog",{name:"Larger artwork: Fixture original creative"}).waitFor({state:"hidden"});
+ const firstBlob=await inline.getAttribute("src");
+ await page.getByRole("button",{name:"Refresh records"}).scrollIntoViewIfNeeded();
+ await page.waitForFunction(url=>window.__previewRevoked.includes(url),firstBlob);
+ await artwork.scrollIntoViewIfNeeded();await inline.waitFor();
+ await page.waitForFunction(el=>el.naturalWidth===128&&el.naturalHeight===96,await inline.elementHandle());
+ assert.notEqual(await inline.getAttribute("src"),firstBlob,"offscreen artwork must revoke and reload privately");
+ const download=page.waitForEvent("download");await artwork.getByRole("button",{name:"Download for internal review"}).click();
+ assert.match((await download).suggestedFilename(),/\.png$/);
  await page.getByLabel("Review note").fill("Owner reviewed the fixture output");
  await page.getByRole("button",{name:"Save output review"}).click();
  await page.getByRole("button",{name:"Copy approved caption"}).waitFor();
  await page.getByRole("button",{name:"Copy approved caption"}).click();
  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"Fixture caption only");
+ await artwork.scrollIntoViewIfNeeded();await inline.waitFor();
+ const lastBlob=await inline.getAttribute("src");
  if(preview)await page.screenshot({path:preview+"/02-private-approved-output.png",fullPage:true,animations:"disabled"});
  await page.getByRole("button",{name:"Return to assignment"}).click();
+ await page.waitForFunction(url=>window.__previewRevoked.includes(url),lastBlob);
  await page.getByLabel("Record action").waitFor();
  await record("submit_review","Fixture output submitted for human review","design_artifact","fixture private upload ID");
  await page.getByRole("button",{name:"Approve completion"}).waitFor();
@@ -161,11 +188,39 @@ try{
  await page.setViewportSize({width:390,height:844});await page.getByTestId("workforce-root").waitFor();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
  if(preview)await page.screenshot({path:preview+"/04-mobile.png",fullPage:true,animations:"disabled"});
+ // Return to all outputs: a denied private object must not show a fake image or public URL.
+ denyPreview=true;
+ await page.getByRole("button",{name:"Creative & outputs"}).click();
+ const deniedCard=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Fixture original creative"})});
+ await deniedCard.scrollIntoViewIfNeeded();
+ await deniedCard.getByText("Private image unavailable.",{exact:true}).waitFor();
+ assert.equal(await deniedCard.getByRole("img").count(),0);
+ denyPreview=false;wrongPreviewMime=true;
+ await deniedCard.getByRole("button",{name:"Retry preview"}).click();
+ await deniedCard.getByText("Private image unavailable.",{exact:true}).waitFor();
+ assert.equal(await deniedCard.getByRole("img").count(),0);
+ wrongPreviewMime=false;
+ await deniedCard.getByRole("button",{name:"Retry preview"}).click();
+ const retried=deniedCard.getByRole("img",{name:"Fixture original creative",exact:true});await retried.waitFor();
+ await page.waitForFunction(el=>el.naturalWidth===128&&el.naturalHeight===96,await retried.elementHandle());
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+ if(preview)await page.screenshot({path:preview+"/05-inline-artwork-mobile.png",fullPage:true,animations:"disabled"});
+ const base=artifacts[0];
+ artifacts.push({...base,id:crypto.randomUUID(),title:"Fixture PDF",media_type:"application/pdf",storage_path:base.storage_path.replace(/\.png$/,".pdf")},
+ {...base,id:crypto.randomUUID(),title:"Fixture CSV",media_type:"text/csv",storage_path:base.storage_path.replace(/\.png$/,".csv")},
+ {...base,id:crypto.randomUUID(),title:"Fixture video",media_type:"video/mp4",storage_path:base.storage_path.replace(/\.png$/,".mp4")});
+ await page.getByRole("button",{name:"Refresh records"}).click();
+ await page.getByRole("heading",{name:"Fixture PDF"}).waitFor();
+ for(const [title,text] of [["Fixture PDF","PDF download only."],["Fixture CSV","Download only."],["Fixture video","Preview private video"]]){
+   const c=page.getByRole("article").filter({has:page.getByRole("heading",{name:title})});
+   await c.scrollIntoViewIfNeeded();assert(await c.getByText(text,{exact:false}).count()>0);assert.equal(await c.locator("img,video").count(),0);
+ }
+ assert(previewGets.every(p=>p.endsWith(".png")),"PDF, CSV and MP4 must not fetch automatically");
  await ctx.clearCookies();await page.goto(site+"/contact");
  await page.getByLabel("Name",{exact:true}).fill("New Fixture");await page.getByLabel("Email",{exact:true}).fill("fixture@example.invalid");await page.getByLabel("Message",{exact:true}).fill("Synthetic contact entry with optional phone empty.");await page.getByRole("button",{name:"Send message"}).click();
  await page.getByText("Thank you — your message has reached the SAVLINO team.").waitFor();
  assert.equal(writes.filter(x=>x==="private_upload").length,1);
  assert.equal(writes.filter(x=>x==="fixture_contact").length,1);
  assert(writes.every(x=>["workforce_create_task","workforce_transition_task","workforce_register_artifact","workforce_review_artifact","workforce_handle_inquiry","fixture_contact","private_upload"].includes(x)));
- console.log("PASS real admin UI: anonymous/staff denial, four roles, draft → actual work receipts, private upload/preview/review/manual copy, completion, source-linked inbox/explicit handling/history/mobile, optional phone submission. All synthetic, no external writes.");
+ console.log("PASS real admin UI: anonymous/staff denial, four roles, draft → actual work receipts, private upload/inline real artwork/expand/download/denial/retry/blob cleanup, nonimage gates, review/manual copy, completion, source-linked inbox/explicit handling/history/mobile, optional phone submission. All synthetic, no external writes.");
 }finally{await browser?.close();next.kill("SIGTERM");await new Promise(r=>mock.close(r));}
