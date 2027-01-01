@@ -34,16 +34,24 @@ const mock = http.createServer((req,res) => {
   requests.push(req.method+" "+url.pathname);
   if(req.method!=="GET"){res.statusCode=405;return res.end('{"message":"No mutations in fixture"}');}
   let data=[];
-  if(url.pathname.endsWith("/settings")) data=[{data:{commerce:{shippingFee:0,freeShippingAbove:0,returnWindowDays:7}}}];
+  if(url.pathname.endsWith("/settings")) data=[{data:{layout:{theme:"cinema"},commerce:{shippingFee:0,freeShippingAbove:0,returnWindowDays:7}}}];
   else if(url.pathname.endsWith("/products")) data=products.filter(p=>["status","slug"].every(k=>!url.searchParams.has(k)||url.searchParams.get(k)==="eq."+p[k]));
   else if(url.pathname.endsWith("/categories")) data=[category,hiddenCategory];
   else if(url.pathname.endsWith("/user")){res.statusCode=401;return res.end('{"message":"No fixture login"}');}
   res.end(JSON.stringify(req.headers.accept==="application/vnd.pgrst.object+json"?data[0]??null:data));
 });
 await new Promise((resolve,reject)=>{mock.once("error",reject);mock.listen(43119,"127.0.0.1",resolve);});
-const useBuilt=process.env.TEST_BUILT==="1";
+const buildFixture=process.env.BUILD_FIXTURE==="1";
+const useBuilt=buildFixture||process.env.TEST_BUILT==="1";
 const fixtureEnv={...process.env,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public-anon",NEXT_TELEMETRY_DISABLED:"1"};
-if(!useBuilt)fixtureEnv.NEXT_PUBLIC_SITE_URL=site;
+if(!useBuilt||buildFixture)fixtureEnv.NEXT_PUBLIC_SITE_URL=site;
+// Next dev can recompile the client manifest during a second viewport navigation.
+// Exercise a fresh production build against the very same isolated HTTP backend in CI.
+if(buildFixture){
+ const build=spawn(process.execPath,["node_modules/next/dist/bin/next","build"],{env:fixtureEnv,stdio:"inherit"});
+ const exit=await new Promise((resolve,reject)=>{build.once("error",reject);build.once("exit",resolve)});
+ if(exit!==0){mock.close();throw Error("Fixture production build failed: "+exit);}
+}
 const next=spawn(process.execPath,["node_modules/next/dist/bin/next",useBuilt?"start":"dev","--hostname","127.0.0.1","--port","43118"],{
  env:fixtureEnv,stdio:["ignore","pipe","pipe"]
 });
@@ -85,7 +93,7 @@ try{
  await context.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)?r.continue():r.abort();});
  const page=await context.newPage();
  const getLd=async()=>JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
- await page.goto(site+"/?theme=cinema");
+ assert.equal((await page.goto(site+"/")).status(),200);
  const showcase=page.getByRole("region",{name:"Shop our edit"});
  await showcase.waitFor();
  const cards=showcase.locator("li a");
@@ -103,7 +111,7 @@ try{
  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  await mobile.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)?r.continue():r.abort();});
  const mobilePage=await mobile.newPage();
- await mobilePage.goto(site+"/?theme=cinema");
+ assert.equal((await mobilePage.goto(site+"/")).status(),200);
  const mobileShowcase=mobilePage.getByRole("region",{name:"Shop our edit"});
  await mobileShowcase.waitFor();
  const rail=mobileShowcase.locator("ul");
