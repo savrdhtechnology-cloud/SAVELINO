@@ -35,6 +35,11 @@ export function reviewImagesFor(slug: string, productId: string): ProductImage[]
   const isLocalReview = !process.env.VERCEL_ENV && process.env.SAVLINO_CATALOG_REVIEW === "1";
   if (process.env.VERCEL_ENV !== "production" && !isReviewDeployment && !isLocalReview) return [];
 
+  return approvedCataloguePhotos(slug, productId);
+}
+
+/** Existing approved photographs. For a curated showcase only; gallery deployment gating remains unchanged. */
+export function approvedCataloguePhotos(slug: string, productId: string): ProductImage[] {
   return (REVIEW_PHOTOS[slug] ?? []).map(([file, width, height], position) => ({
     id: `catalog-review-${slug}-${position}`,
     product_id: productId,

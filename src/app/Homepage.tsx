@@ -25,7 +25,7 @@ import { UpcomingSection } from "@/components/sections/UpcomingSection";
 import { SITE_THEMES } from "@/lib/settings";
 import { showcaseProduct } from "@/lib/product-image";
 import { CinematicHero } from "@/components/cinema/CinematicHero";
-import { EditorialCategories, EditorialCollection, EditorialStory, EditorialBenefits } from "@/components/sections/EditorialHome";
+import { EditorialQuickShowcase, EditorialCollection, EditorialStory, EditorialBenefits } from "@/components/sections/EditorialHome";
 import type { Product } from "@/lib/data/types";
 
 export async function Homepage({ previewTheme }: { previewTheme?: string }) {
@@ -99,7 +99,7 @@ export async function Homepage({ previewTheme }: { previewTheme?: string }) {
         {cinema ? (
           <>
             <CinematicHero content={settings.hero} editorial />
-            <EditorialCategories products={[...new Map([...featured.filter(p => liveProducts.some(l => l.id === p.id)), ...[...liveProducts].sort((a,b)=>b.price-a.price)].map(p=>[p.id,p])).values()]} items={enabled.map((c) => ({ slug: c.slug, title: c.title, kicker: c.kicker, image: c.image, href: `/collections/${c.slug}` }))} />
+            <EditorialQuickShowcase products={liveProducts} />
             {visibleSections.has("shop") && <EditorialCollection products={liveProducts} />}
             {(visibleSections.has("heritage") || visibleSections.has("craftsmanship")) && <EditorialStory />}
             <EditorialBenefits custom={visibleSections.has("custom-stitching")} />

@@ -1255,3 +1255,24 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .product-tile-secondary { transition: none; }
 }
+
+/* Approved homepage quick showcase: retain the editorial palette and keep category navigation elsewhere. */
+.editorial-home .cin-hero + .editorial-quick-showcase { max-width: 1240px; }
+.editorial-quick-rail {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:calc((100% - 12px) / 2);
+  gap:12px;
+  overflow-x:auto;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:2px;
+  padding:2px 2px 6px;
+  overscroll-behavior-inline:contain;
+}
+.editorial-quick-rail > li { scroll-snap-align:start; }
+@media(min-width:640px) {
+  .editorial-quick-rail { grid-auto-columns:calc((100% - 24px) / 3); }
+}
+@media(min-width:1024px) {
+  .editorial-quick-rail { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; overflow:visible; padding-bottom:2px; }
+}

@@ -2,10 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/ui/Reveal";
 import { SplitHeadline } from "@/components/ui/SplitHeadline";
-import { CategoryImage } from "@/components/ui/CategoryImage";
-import type { CategoryCard } from "@/components/cinema/LuxuryCategoryCarousel";
 import { CinemaIcon, type CinemaIconName } from "@/components/cinema/icons";
-import { productCover } from "@/lib/product-image";
+import { productCover, productGalleryImages } from "@/lib/product-image";
+import { approvedCataloguePhotos } from "@/lib/data/review-images";
 import { inr, type Product } from "@/lib/data/types";
 import heritage from "@/assets/images/editorial-heritage.webp";
 import blouses from "@/assets/images/blouses.webp";
@@ -17,20 +16,48 @@ const benefits: { icon: CinemaIconName; title: string }[] = [
   { icon: "needle", title: "Custom stitching" }, { icon: "truck", title: "Pan India delivery" }
 ];
 
-export function EditorialCategories({ items, products = [] }: { items: CategoryCard[]; products?: Product[] }) {
-  if (!items.length && !products.length) return null;
-  const picks = products.filter(p => p.images.some(img => img.kind !== "creative")).slice(0, 4);
-  return <section aria-label="Shop by category" className="relative z-10 mx-auto -mt-5 max-w-[1440px] px-4 md:px-8">
-    <ul className="editorial-category-list flex flex-wrap justify-center gap-x-5 gap-y-4 rounded-3xl bg-[#fff8eb] px-4 py-5 shadow-[0_12px_40px_-25px_#650d20] md:gap-x-7">
-      {items.map((c,i) => <li key={c.slug} className="w-28 sm:w-32"><Reveal delay={Math.min(i,5)*0.07} y={12}>
-        <Link href={c.href} prefetch={false} className="group block text-center text-sm font-semibold text-[#42101a]">
-          <span className="relative mx-auto mb-3 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] sm:w-28">
-            <CategoryImage src={c.image} alt={c.title} sizes="112px" className="object-cover object-top transition-transform duration-200 motion-safe:group-hover:scale-105" />
-          </span>{c.title}
-        </Link>
-      </Reveal></li>)}
-      {picks.map((p,i) => { const {cover} = productCover(p.images.filter(img => img.kind !== "creative")); return <li key={p.id} className="w-28 sm:w-32"><Reveal delay={Math.min(i,3)*0.06} y={8}><Link href={`/shop/${p.slug}`} prefetch={false} className="group block text-center text-sm font-semibold text-[#42101a]"><span className="relative mx-auto mb-2 block aspect-square w-24 overflow-hidden rounded-full border-2 border-[#d6ad65] bg-[#f0e4d2] sm:w-28">{cover && <Image quality={72} src={cover.url} alt={p.name} fill sizes="112px" className="object-cover object-center transition-transform duration-200 motion-safe:group-hover:scale-105"/>}</span><span className="block leading-snug group-hover:text-[#896226]">{p.name}</span><span className="mt-1 block text-xs font-semibold text-[#896226]">{inr(p.price)}</span></Link></Reveal></li>; })}
-    </ul>
+// Owner-approved editorial order; only current public, ready-stock products may appear.
+const curatedSlugs = [
+  "peacock-blue-gold-tassel-blouse",
+  "rani-pink-pearl-scallop-blouse",
+  "mirror-work-multicolour-blouse",
+  "sunshine-bloom",
+  "lavender-designer-blouse",
+];
+
+export function EditorialQuickShowcase({ products }: { products: Product[] }) {
+  const eligible = products.filter(p => p.status === "live" && p.stock > 0 && productGalleryImages(p).some(img => img.kind !== "creative"));
+  const picks = [...new Map([
+    ...curatedSlugs.flatMap(slug => eligible.filter(p => p.slug === slug)),
+    ...eligible,
+  ].map(p => [p.id, p])).values()].slice(0, 5);
+  if (!picks.length) return null;
+  const sizes = "(min-width: 1280px) 220px, (min-width: 1024px) 20vw, (min-width: 640px) 30vw, 44vw";
+  return <section aria-label="Shop our edit" className="editorial-quick-showcase relative z-10 mx-auto -mt-5 px-3 md:px-8">
+    <div className="rounded-3xl border border-[#dcc29a] bg-[#fff8eb] p-3 shadow-[0_12px_24px_-16px_#650d20] md:p-7">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#896226]">Handpicked by SAVLINO · Ready stock</p><h2 className="font-display text-[1.75rem] leading-tight text-[#650d20] md:text-4xl">Shop Our Edit</h2></div>
+        <Link href="/shop" className="shrink-0 border-b border-[#b78447] pb-1 text-xs font-semibold text-[#650d20]">View all →</Link>
+      </div>
+      <ul className="editorial-quick-rail" aria-label="Handpicked ready-stock products">
+        {picks.map(p => {
+          // Use the three existing owner-approved model covers; never replace the PDP gallery.
+          const approved = curatedSlugs.slice(0,3).includes(p.slug) ? approvedCataloguePhotos(p.slug,p.id) : [];
+          const photos = [...approved, ...productGalleryImages(p)].filter(img=>img.kind !== "creative");
+          const {cover,second,fit} = productCover(photos);
+          return <li key={p.id}>
+            <Link href={`/shop/${p.slug}`} prefetch={false} className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#dcc29a] bg-[#fffaf2] text-[#42101a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#650d20]">
+              <span className="relative block aspect-[4/5] overflow-hidden bg-[#f0e4d2]">
+                {cover && <Image quality={80} src={cover.url} alt={p.name} fill sizes={sizes} className="object-cover" style={{objectPosition:fit}}/>}
+                {second && <Image quality={72} src={second.url} alt="" aria-hidden="true" fill sizes={sizes} className="product-tile-secondary object-cover" style={{objectPosition:productCover([second]).fit}}/>}
+              </span>
+              <span className="flex flex-1 flex-col gap-2 p-3"><span className="text-sm font-semibold leading-snug">{p.name}</span><span className="mt-auto flex justify-between gap-2 text-sm font-bold text-[#896226]">{inr(p.price)}<span aria-hidden="true">↗</span></span></span>
+            </Link>
+          </li>;
+        })}
+      </ul>
+      {picks.length > 2 && <p className="mt-2 text-right text-[10px] tracking-wider text-[#896226] lg:hidden">Swipe to explore →</p>}
+    </div>
   </section>;
 }
 
