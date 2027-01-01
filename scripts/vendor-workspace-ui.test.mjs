@@ -9,6 +9,7 @@ const uid="11111111-2222-4333-8444-555555555555";
 const user={id:uid,aud:"authenticated",role:"authenticated",email:"fixture@example.invalid",app_metadata:{},user_metadata:{},created_at:"2026-01-01T00:00:00Z"};
 const jwt=(role)=>["eyJhbGciOiJub25lIn0",Buffer.from(JSON.stringify({sub:uid,role:"authenticated",fixtureRole:role,exp:Math.floor(Date.now()/1000)+3600})).toString("base64url"),"fixture"].join(".");
 const session=(role)=>"base64-"+Buffer.from(JSON.stringify({access_token:jwt(role),refresh_token:"fixture",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user})).toString("base64url");
+let approvedFixture=false;
 const mock=http.createServer((req,res)=>{
   const url=new URL(req.url,backend);
   res.setHeader("Content-Type","application/json");
@@ -23,7 +24,12 @@ const mock=http.createServer((req,res)=>{
   let parsedRole=role;try{parsedRole=JSON.parse(Buffer.from(bearer.split(".")[1],"base64url").toString()).fixtureRole;}catch{}
   if(url.pathname.endsWith("/user")){if(!parsedRole){res.statusCode=401;return res.end('{"message":"No authenticated fixture"}');}return res.end(JSON.stringify(user));}
   if(url.pathname.endsWith("/profiles"))return res.end(JSON.stringify({role:parsedRole??"none",full_name:"Fixture admin"}));
-  const data=url.pathname.endsWith("/settings")?[{data:{}}]:[];
+  let data=url.pathname.endsWith("/settings")?[{data:{}}]:[];
+  if(approvedFixture && parsedRole==="admin"){
+    if(url.pathname.endsWith("/vendor_partners"))data=[{id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",name:"Fixture supplier",model:"reseller",status:"approved",agreement_ref:"Fixture agreement",media_permission:true,approved_at:new Date().toISOString()}];
+    if(url.pathname.endsWith("/vendor_brands"))data=[{id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",vendor_id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",name:"Fixture brand"}];
+    if(url.pathname.endsWith("/products"))data=[{sku:"FIXTURE-STORE"}];
+  }
   res.end(JSON.stringify(req.headers.accept==="application/vnd.pgrst.object+json"?data[0]??null:data));
 });
 await new Promise((resolve,reject)=>{mock.once("error",reject);mock.listen(43129,"127.0.0.1",resolve);});
@@ -50,8 +56,23 @@ try{
   if(preview){await mkdir(preview,{recursive:true});await page.screenshot({path:preview+"/04-vendor-catalog.png",fullPage:true});}
   await page.getByRole("button",{name:"Vendors & brands",exact:true}).click();
   if(preview)await page.screenshot({path:preview+"/05-vendor-onboarding.png",fullPage:true});
+  approvedFixture=true;
+  await page.reload();
+  await page.getByText("Fixture supplier",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"Catalogue & inventory"}).click();
+  await page.getByLabel("Destination brand").selectOption("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+  const headers="sku,name,cost,selling_price,fees,logistics,returns_allowance,stock";
+  await page.getByLabel("CSV contents").fill(headers+"\nFIXTURE-STORE,Duplicate,500,1000,20,50,30,3");
+  await page.getByRole("button",{name:"Validate & preview"}).click();
+  await page.getByText("Duplicate SKU: FIXTURE-STORE",{exact:false}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Save draft batch"}).isEnabled(),false);
+  await page.getByLabel("CSV contents").fill(headers+"\nFIXTURE-NEW,Fixture garment,500,1000,20,50,30,3");
+  await page.getByRole("button",{name:"Validate & preview"}).click();
+  await page.getByText("margin 40.0%",{exact:false}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Save draft batch"}).isEnabled(),true);
+  if(preview)await page.screenshot({path:preview+"/06-vendor-approved-price-preview.png",fullPage:true});
   await context.clearCookies();await context.addCookies([{name:"sb-127-auth-token",value:session("staff"),url:site}]);
   await page.goto(site+"/admin/vendors");
   assert.equal(await page.getByText("Private, manual mode",{exact:true}).count(),0);
-  console.log("PASS unauthenticated route redirect, admin tabs/empty states and disabled unapproved import, staff blocked; synthetic loopback fixture only.");
+  console.log("PASS unauthenticated route redirect, admin tabs/empty states and disabled unapproved import, valid and duplicate CSV/price previews, staff blocked; synthetic loopback fixture only.");
 }finally{await browser?.close();next.kill("SIGTERM");await new Promise(r=>mock.close(r));}
