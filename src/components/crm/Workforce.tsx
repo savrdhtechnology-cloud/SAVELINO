@@ -23,7 +23,9 @@ function LoadError({reload}:{reload:()=>void}){return <Empty title="Records unav
 async function loadStats(){
   const c=db();
   const [roles,inbox]=await Promise.all([c.rpc("workforce_role_totals"),c.from("contact_messages").select("id",{head:true,count:"exact"}).eq("handled",false)]);
-  return {roles:must(roles) as RoleTotal[],pending:inbox.error?null:inbox.count};
+  const totals=must(roles) as RoleTotal[];
+  if(!Array.isArray(totals)||totals.length!==ROLE_KEYS.length||ROLE_KEYS.some(key=>!totals.some(r=>r.role_key===key)))throw Error("Role totals could not be confirmed");
+  return {roles:totals,pending:inbox.error?null:inbox.count};
 }
 
 export function Workforce(){
@@ -32,20 +34,21 @@ export function Workforce(){
   const [taskId,setTaskId]=useState("");
   const [scope,setScope]=useState("");
   const [refresh,setRefresh]=useState(0);
-  const stats=useLoad(loadStats,[refresh]);
+  // The inline callback must change identity with the refresh dependency.
+  const stats=useLoad(()=>loadStats(),[refresh]);
   const changed=()=>setRefresh(v=>v+1);
   function openTask(id:string){setTaskId(id);setRole("all");setTab("tasks")}
   function openCreative(id:string){setScope(id);setTab("creative")}
   return <div className="space-y-5" data-testid="workforce-root">
-    <PageHeader section="AI Workforce" subtitle="SAVLINO · Four responsibility desks" actions={<button className={ghost} onClick={changed}>Refresh records</button>}/>
+    <PageHeader section="AI Workforce" subtitle="SAVLINO · Four responsibility desks" actions={<button className={ghost} disabled={stats.loading} onClick={changed}>{stats.loading?"Refreshing records…":"Refresh records"}</button>}/>
     <div className="rounded-xl border border-[var(--crm-border)] bg-[var(--crm-panel)] p-4 text-sm"><strong className="crm-accent">Controlled work register · scheduled execution is external</strong><p className="crm-muted mt-1">Assignments, genuine operator or Dot receipts and reviewed outputs are saved here. A queued job does not start itself. No heartbeat, AI connection, automated messages, publishing or spend is claimed; record the actual run only after it happens.</p></div>
     {stats.loading&&!stats.data?<Loading/>:stats.error||!stats.data?<Panel><LoadError reload={()=>void stats.reload()}/></Panel>:<>
-      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Four responsibility desks">{ROLE_KEYS.map((key,i)=>{
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Four responsibility desks">{ROLE_KEYS.map((key,i)=>{
         const total=stats.data?.roles.find(r=>r.role_key===key);
-        return <button key={key} onClick={()=>{setRole(key);setTaskId("");setTab("tasks")}} className="crm-panel min-w-0 p-4 text-left hover:border-[var(--crm-accent)]">
+        return <button key={key} data-testid={`role-${key}`} onClick={()=>{setRole(key);setTaskId("");setTab("tasks")}} className="crm-panel min-w-0 p-4 text-left hover:border-[var(--crm-accent)]">
           <div className="flex items-center gap-2"><Icon d={[ICONS.dashboard,ICONS.image,ICONS.orders,ICONS.website][i]} className="h-5 w-5 shrink-0 crm-accent"/><span className="crm-serif text-lg leading-tight"><strong>{ROLES[key].name}</strong></span></div>
           <p className="mt-1 text-xs crm-muted">{ROLES[key].purpose}</p>
-          <div className="mt-4 grid grid-cols-3 gap-1.5 text-center text-xs"><div><strong className="block text-2xl crm-serif">{total?.open_count??0}</strong>Open</div><div><strong className="block text-2xl crm-serif">{total?.review_count??0}</strong>Review</div><div><strong className="block text-2xl crm-serif">{total?.completed_count??0}</strong>Done</div></div>
+          <div className="mt-4 grid grid-cols-3 gap-1.5 text-center text-xs"><div><strong data-testid="role-open-count" className="block text-2xl crm-serif">{total?.open_count??0}</strong>Open</div><div><strong data-testid="role-review-count" className="block text-2xl crm-serif">{total?.review_count??0}</strong>Review</div><div><strong data-testid="role-done-count" className="block text-2xl crm-serif">{total?.completed_count??0}</strong>Done</div></div>
           <p className="mt-3 text-xs crm-muted">{total?.blocked_count??0} blocked · Last actual receipt</p><p className="mt-0.5 text-xs font-medium break-words">{formatTime(total?.last_work_at)}</p>
         </button>
       })}</div>
