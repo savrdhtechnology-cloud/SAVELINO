@@ -42,11 +42,11 @@ const next=spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--ho
 for(const stream of [next.stdout,next.stderr])stream.on("data",d=>process.stdout.write(d));
 let browser;
 try{
-  for(let i=0;i<90;i++){try{if((await fetch(site+"/partners")).ok)break;}catch{}if(i===89)throw Error("Fixture route not ready");await new Promise(r=>setTimeout(r,1000));}
+  for(let i=0;i<90;i++){try{if((await fetch(site+"/become-a-partner")).ok)break;}catch{}if(i===89)throw Error("Fixture route not ready");await new Promise(r=>setTimeout(r,1000));}
   browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-background-networking"]});
   const context=await browser.newContext({viewport:{width:390,height:844}});
   await context.route("**/*",r=>{const u=r.request().url();return u.startsWith(site)||u.startsWith(backend)?r.continue():r.abort();});
-  const page=await context.newPage();await page.goto(site+"/partners");
+  const page=await context.newPage();await page.goto(site+"/become-a-partner");
   await page.getByRole("heading",{name:"Partner application",exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true);
   const preview=process.env.PREVIEW_SCREENSHOTS;if(preview){await mkdir(preview,{recursive:true});await page.screenshot({path:preview+"/01-partner-mobile.png",fullPage:true});}

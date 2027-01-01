@@ -19,7 +19,7 @@ const fixedColumns = [
       { label: "Craftsmanship", href: "/craftsmanship" },
       { label: "Lookbook", href: "/lookbook" },
       { label: "All collections", href: "/collections" },
-      { label: "Become a partner", href: "/partners" },
+      { label: "Become a partner", href: "/become-a-partner" },
     ],
   },
   { title: "Help", links: helpNav },
