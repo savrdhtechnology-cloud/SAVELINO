@@ -85,13 +85,14 @@ try{
  await page.getByRole("button",{name:/Marketing Analyst/}).waitFor();
  assert.equal(await page.getByRole("button",{name:/Shared main designer/}).count(),1);
  assert.equal(tasks.length,0);
- const preview=process.env.PREVIEW_SCREENSHOTS;if(preview){await mkdir(preview,{recursive:true});await page.screenshot({path:preview+"/01-workforce-empty.png",fullPage:true});}
+ const preview=process.env.PREVIEW_SCREENSHOTS;if(preview){await mkdir(preview,{recursive:true});await page.screenshot({path:preview+"/01-workforce-empty.png",fullPage:true,animations:"disabled"});}
  await page.getByRole("button",{name:"+ Create role assignment"}).click();
  await page.getByLabel("Assigned role").selectOption("designer");
  await page.getByLabel("Task title").fill("Fixture design task");
  await page.getByLabel("Task brief / expected output").fill("Actual original design output required for review.");
  await page.getByRole("button",{name:"Save assignment draft"}).click();
  await page.getByRole("heading",{name:"Fixture design task"}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('[data-testid="role-designer"] [data-testid="role-open-count"]')?.textContent==="1");
  await page.getByLabel("Actual progress / decision note").fill("Queue real creative work");
  await page.getByRole("button",{name:"Queue assignment"}).click();
  await page.getByRole("button",{name:"Record work started"}).waitFor();
@@ -113,15 +114,17 @@ try{
  await page.getByRole("button",{name:"Copy approved caption"}).waitFor();
  await page.getByRole("button",{name:"Copy approved caption"}).click();
  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"Fixture caption only");
- if(preview)await page.screenshot({path:preview+"/02-private-approved-output.png",fullPage:true});
+ if(preview)await page.screenshot({path:preview+"/02-private-approved-output.png",fullPage:true,animations:"disabled"});
  await page.getByRole("button",{name:"Return to assignment"}).click();
  await page.getByLabel("Record action").waitFor();
  await record("submit_review","Fixture output submitted for human review","design_artifact","fixture private upload ID");
  await page.getByRole("button",{name:"Approve completion"}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('[data-testid="role-designer"] [data-testid="role-review-count"]')?.textContent==="1");
  await page.getByLabel("Review and approval note").fill("Actual reviewed fixture result");
  await page.getByRole("button",{name:"Approve completion"}).click();
  await page.getByRole("button",{name:"Archive",exact:true}).waitFor();
  assert.equal(tasks.find(t=>t.role_key==="designer").status,"complete");
+ await page.waitForFunction(()=>document.querySelector('[data-testid="role-designer"] [data-testid="role-done-count"]')?.textContent==="1"&&document.querySelector('[data-testid="role-designer"] [data-testid="role-open-count"]')?.textContent==="0");
  await page.getByRole("button",{name:/Website inbox \(1\)/}).click();
  await page.getByRole("button",{name:/Ready-made sizing/}).click();
  await page.getByText("Synthetic Visitor",{exact:true}).waitFor();
@@ -145,12 +148,19 @@ try{
  await page.getByRole("button",{name:"Mark source inquiry handled"}).click();
  await page.getByText("Source inquiry marked handled; no customer message was sent.").waitFor();
  assert.equal(msg.handled,true);
+ await page.getByRole("button",{name:"Website inbox (0)"}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('[data-testid="role-inquiries"] [data-testid="role-done-count"]')?.textContent==="1");
+ // The visible explicit refresh control must independently re-read backend totals.
+ const totalsBefore=tasks.length;
+ await page.getByRole("button",{name:"Refresh records"}).click();
+ await page.getByRole("button",{name:"Refresh records"}).waitFor();
+ assert.equal(tasks.length,totalsBefore);
  await page.getByRole("button",{name:"Work history"}).click();await page.getByText("Auditable history",{exact:true}).waitFor();
  await page.getByText("Inquiry marked handled",{exact:true}).waitFor();
- if(preview)await page.screenshot({path:preview+"/03-work-history.png",fullPage:true});
+ if(preview)await page.screenshot({path:preview+"/03-work-history.png",fullPage:true,animations:"disabled"});
  await page.setViewportSize({width:390,height:844});await page.getByTestId("workforce-root").waitFor();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
- if(preview)await page.screenshot({path:preview+"/04-mobile.png",fullPage:true});
+ if(preview)await page.screenshot({path:preview+"/04-mobile.png",fullPage:true,animations:"disabled"});
  await ctx.clearCookies();await page.goto(site+"/contact");
  await page.getByLabel("Name",{exact:true}).fill("New Fixture");await page.getByLabel("Email",{exact:true}).fill("fixture@example.invalid");await page.getByLabel("Message",{exact:true}).fill("Synthetic contact entry with optional phone empty.");await page.getByRole("button",{name:"Send message"}).click();
  await page.getByText("Thank you — your message has reached the SAVLINO team.").waitFor();
