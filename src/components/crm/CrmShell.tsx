@@ -45,6 +45,7 @@ const NAV: (NavItem & { adminOnly?: boolean })[] = [
     ],
   },
   { href: "/admin/vendors", label: "Vendors & Brands", icon: ICONS.layers, adminOnly: true },
+  { href: "/admin/workforce", label: "AI Workforce", icon: ICONS.sparkle, adminOnly: true },
   { href: "/admin/orders", label: "Orders", icon: ICONS.orders },
   { href: "/admin/returns", label: "Returns & Exchanges", icon: ICONS.truck },
   { href: "/admin/payments", label: "Payments", icon: ICONS.payments },
