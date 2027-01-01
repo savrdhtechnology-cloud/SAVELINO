@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { COLOR_PRESETS, SIZE_OPTIONS, inr, slugify, type Category, type Color, type CreativeSettings, type Product, type ProductImage } from "@/lib/data/types";
 import { CreativeDesign, CreativeFraming, CreativeGallery, buildSources, useBitmaps, useCreativePreviews, type Faces } from "./CreativePanel";
 import { canvasBlob, defaultSettings, loadCreativeFonts, mergeSettings, renderAll } from "./creative";
-import { db, dominantColor, fetchCategories, fetchProduct, must, nearestColor, removeMedia, revalidateSite, uploadBlob, uploadMedia, useLoad } from "./data";
+import { db, dominantColor, fetchCategories, fetchProduct, isVendorProductHeld, must, nearestColor, removeMedia, revalidateSite, uploadBlob, uploadMedia, useLoad } from "./data";
 import { Area, Badge, EASE, Field, ICONS, Icon, PageHeader, Panel, Select, Skeleton, Tabs, toast } from "./ui";
 
 type Photo = { key: string; url: string; file?: File; id?: string; path?: string | null; width: number | null; height: number | null; color?: string };
@@ -53,8 +53,8 @@ const blank = (categoryId: string): Details => ({
 export function ProductStudio({ productId }: { productId: string | null }) {
   const router = useRouter();
   const { data, loading } = useLoad(async () => {
-    const [categories, product] = await Promise.all([fetchCategories(), productId ? fetchProduct(productId) : Promise.resolve(null)]);
-    return { categories, product };
+    const [categories, product, held] = await Promise.all([fetchCategories(), productId ? fetchProduct(productId) : Promise.resolve(null), productId ? isVendorProductHeld(productId) : Promise.resolve(false)]);
+    return { categories, product, held };
   }, [productId]);
 
   if (loading || !data) {
@@ -78,6 +78,7 @@ export function ProductStudio({ productId }: { productId: string | null }) {
       </div>
     );
   }
+  if (data.held) return <div className="space-y-6"><PageHeader section="Private vendor product draft" subtitle="Publication on hold"/><Panel><p className="crm-muted">This mapped vendor product is held in secure staging. Editing, media uploads and public publishing are disabled until a separate merchant release is approved.</p><button type="button" className="crm-btn mt-4" onClick={()=>router.push("/admin/vendors")}>Open Vendors & Brands</button></Panel></div>;
   return <Studio key={data.product?.id ?? "new"} categories={data.categories} product={data.product} />;
 }
 

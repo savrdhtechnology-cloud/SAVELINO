@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { inr, slugify, type Category, type Product, type ProductStatus } from "@/lib/data/types";
-import { db, fetchCategories, fetchProducts, must, removeMedia, revalidateSite, useLoad } from "./data";
+import { db, fetchCategories, fetchProducts, isVendorProductHeld, must, removeMedia, revalidateSite, useLoad } from "./data";
 import { BrandButton } from "./BrandButton";
 import { Badge, EASE, Empty, ICONS, Icon, Kpi, PageHeader, Panel, Select, Skeleton, Toggle, toast } from "./ui";
 
@@ -100,6 +100,7 @@ export function Products({ initialQuery = "", initialStatus = "all" }: { initial
 
   async function duplicate(p: Product) {
     try {
+      if(await isVendorProductHeld(p.id))throw Error('Private vendor drafts cannot be duplicated into the public catalogue.');
       const client = db();
       const copy = must(
         await client
