@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect,useState,type FormEvent } from "react";
+import { PrivateArtifactPreview } from "./PrivateArtifactPreview";
 import { db,must,useLoad } from "./data";
 import { Area,Empty,Field,Icon,ICONS,PageHeader,Panel,Select,Tabs } from "./ui";
 import { ACTION_TEXT,EVENT_TEXT,FILE_TYPES,ROLE_KEYS,ROLES,SOURCE_TEXT,STATUS_KEYS,STATUS_TEXT,artifactPath,formatTime,isWorkAction,recentReceipt,taskActions,type Artifact,type Inquiry,type Receipt,type RoleKey,type RoleTotal,type Source,type Task,type TaskAction,type TaskStatus } from "@/lib/workforce";
@@ -228,15 +228,13 @@ function CreativeQueue({scope,openTask,refresh,changed,clearScope}:{scope:string
   </div>
 }
 function ArtifactCard({a,openTask,changed}:{a:Artifact;openTask:(id:string)=>void;changed:()=>void}){
-  const [objectUrl,setObjectUrl]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
-  useEffect(()=>()=>{if(objectUrl)URL.revokeObjectURL(objectUrl)},[objectUrl]);
-  async function file(download:boolean){
+  const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+  async function download(){
     if(busy)return;setBusy(true);setNotice("");
     try{const blob=must(await db().storage.from("workforce-private").download(a.storage_path));
       if(!blob)throw Error("Private file unavailable.");
       const url=URL.createObjectURL(blob);
-      if(download){const link=document.createElement("a");link.href=url;link.download=a.title.replace(/[^A-Za-z0-9_-]+/g,"-").slice(0,100)+"."+FILE_TYPES[a.media_type];link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      else setObjectUrl(url);
+      const link=document.createElement("a");link.href=url;link.download=a.title.replace(/[^A-Za-z0-9_-]+/g,"-").slice(0,100)+"."+FILE_TYPES[a.media_type];link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch(e){setNotice(e instanceof Error?e.message:"Unable to open private file.")}finally{setBusy(false)}
   }
   async function review(e:FormEvent<HTMLFormElement>){
@@ -247,10 +245,11 @@ function ArtifactCard({a,openTask,changed}:{a:Artifact;openTask:(id:string)=>voi
   async function copy(){try{await navigator.clipboard.writeText(a.caption);setNotice("Approved caption copied. Share manually when ready.");}catch{setNotice("Clipboard unavailable; select and copy the caption manually.")}}
   return <article className={box+" min-w-0 space-y-3"}>
     <div className="flex flex-wrap items-start justify-between gap-1"><h3 className="crm-serif break-words text-lg font-medium">{a.title}</h3><Status status={a.status}/></div>
+    <PrivateArtifactPreview a={a}/>
     <p className="text-xs crm-muted break-words">{a.media_type} · {(a.file_size/1024/1024).toFixed(2)} MB · {formatTime(a.created_at)}<br/>Source: {a.source_ref}</p>
     <button className="text-xs crm-accent underline underline-offset-2 text-left break-words" onClick={()=>openTask(a.task_id)}>{a.workforce_tasks?.title??"Open linked task"}</button>
-    {objectUrl&&(a.media_type.startsWith("image/")?<Image src={objectUrl} alt={a.title} width={1000} height={1000} unoptimized className="max-h-80 w-full rounded-lg object-contain"/>:a.media_type==="video/mp4"?<video controls preload="metadata" src={objectUrl} className="max-h-80 w-full rounded-lg"/>:null)}
-    <div className="flex flex-wrap gap-2">{(a.media_type.startsWith("image/")||a.media_type==="video/mp4")&&<button className={ghost} disabled={busy} onClick={()=>void file(false)}>Preview private file</button>}<button className={ghost} disabled={busy} onClick={()=>void file(true)}>{a.status==="approved"?"Download for manual use":"Download for internal review"}</button></div>
+    <div className="flex flex-wrap gap-2"><button className={ghost} disabled={busy} onClick={()=>void download()}>{a.status==="approved"?"Download for manual use":"Download for internal review"}</button></div>
+    {a.media_type==="application/pdf"&&<p className="text-xs crm-muted">PDF download only. Open the original file in a trusted PDF viewer.</p>}
     {a.media_type==="text/csv"&&<p className="text-xs crm-muted">Download only. Open trusted CSV as text; review formulas before spreadsheet import.</p>}
     {a.caption&&<div className={box}><h4 className="text-xs crm-muted">Proposed caption</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm">{a.caption}</p>{a.status==="approved"&&<button className={ghost+" mt-2"} onClick={()=>void copy()}>Copy approved caption</button>}</div>}
     {notice&&<p role="status" className="text-sm">{notice}</p>}
