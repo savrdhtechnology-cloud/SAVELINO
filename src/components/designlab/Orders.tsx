@@ -6,6 +6,7 @@ import { PageHeader, Panel, Select, Field, Empty, Skeleton, ICONS, fmtDate } fro
 import { useLoad } from "@/components/crm/data";
 import { ORDER_FLOW, ORDER_LABEL, fetchDesigns, fetchOrders, coverOf, type OrderStatus } from "./data";
 import { DesignLabNav, ErrorBox, OrderPill, Photo, useDebounced } from "./shared";
+import { OrderWorkerCardLinks } from "./WorkerCardLinks";
 import { CreateOrderForm, totalQty } from "./JobCardTab";
 
 export function Orders() {
@@ -26,7 +27,7 @@ export function Orders() {
 
       <Panel title="Create a job card" icon={ICONS.plus} subtitle="Pick the design first — everything below is then linked to that Design ID.">
         {designs.error && <ErrorBox message={designs.error} retry={designs.reload} />}
-        <Select label="Design" value={designId} onChange={(e) => setDesignId(e.target.value)}>
+        <Select label="Design" aria-label="Design" value={designId} onChange={(e) => setDesignId(e.target.value)}>
           <option value="">Choose a design…</option>
           {(designs.data ?? []).filter((d) => !d.archived).map((d) => <option key={d.id} value={d.id}>{d.design_code} · {d.name} ({d.status.replace("_", " ")})</option>)}
         </Select>
@@ -57,6 +58,7 @@ export function Orders() {
               <div className="flex flex-wrap items-center gap-2">
                 <OrderPill status={o.status} />
                 <Link className="crm-btn" href={`/admin/designlab/tracker?order=${o.id}`}>Track</Link>
+                <OrderWorkerCardLinks order={o} />
                 <a className="crm-btn" href={`/admin/print/designlab/${o.id}`} target="_blank" rel="noreferrer">Print / PDF</a>
               </div>
             </li>

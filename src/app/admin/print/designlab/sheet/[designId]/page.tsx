@@ -5,7 +5,7 @@ import { MEASURE_FIELDS } from "@/lib/designlab/fields";
 import { cutPieces, fabricNeed, fmtNum, fromInches, layPlan, STD_SIZES, spools } from "@/lib/designlab/requirements";
 import { pickSizes, staffClient, type RevisionRow, type TemplateRow } from "@/lib/designlab/server";
 import { PrintButton } from "../../PrintButton";
-import { Diagram, toDiagram } from "../../Diagram";
+import { referencePhoto } from "@/lib/designlab/worker-card";
 import { LayPlan } from "../../LayPlan";
 
 export const dynamic = "force-dynamic";
@@ -20,17 +20,18 @@ export default async function CuttingSheet({ params, searchParams }: { params: P
   const { w } = await searchParams;
   const sb = await staffClient();
   const col = /^[0-9a-f-]{36}$/i.test(designId) ? "id" : "design_code";
-  const { data: design } = await sb.from("designlab_designs").select("*, designlab_images(url, angle, position)").eq(col, designId).maybeSingle();
+  const { data: design } = await sb.from("designlab_designs").select("*, designlab_images(id, url, angle, position)").eq(col, designId).maybeSingle();
   if (!design) notFound();
   const { data: tpl } = await sb.from("designlab_size_templates").select("*").order("sort_order");
   const { data: pat } = await sb.from("designlab_patterns").select("id, pattern_code").eq("design_id", design.id).maybeSingle();
   const { data: revs } = pat ? await sb.from("designlab_pattern_revisions").select("*").eq("pattern_id", pat.id) : { data: [] };
   const templates = (tpl ?? []) as TemplateRow[];
-  const revisions = ((revs ?? []) as RevisionRow[]).map((r) => ({ ...r, pattern_code: pat?.pattern_code }));
+  const revisions = ((revs ?? []) as (RevisionRow & {cutting_notes?:string})[]).map((r) => ({ ...r, pattern_code: pat?.pattern_code }));
   const extra = [...new Set(revisions.map((r) => r.size_label))].filter((s) => !(STD_SIZES as readonly string[]).includes(s));
   const sizes = pickSizes(templates, revisions, [...STD_SIZES, ...extra]).filter((s) => s.source !== "none");
   const widthIn = Number(w) > 20 ? Number(w) : 44;
-  const images = [...(design.designlab_images ?? [])].sort((a: { position: number }, b: { position: number }) => a.position - b.position).slice(0, 4) as { url: string; angle: string }[];
+  const allImages = [...(design.designlab_images ?? [])].sort((a: { position: number }, b: { position: number }) => a.position - b.position) as { id:string;url: string; angle: string }[];
+  const images=allImages.slice(0,4);
   const allVerified = sizes.length > 0 && sizes.every((s) => s.verified);
   const rows = MEASURE_FIELDS.filter((m) => m.garment || m.body);
   const page: CSSProperties = { pageBreakAfter: "always", breakAfter: "page" };
@@ -117,6 +118,10 @@ export default async function CuttingSheet({ params, searchParams }: { params: P
           const lay = layPlan(pieces, widthIn);
           const need = fabricNeed(s.spec, { widthIn, lined: true });
           const d = (n: number) => fmtNum(fromInches(n, u), 1);
+          const exactRevision=revisions.find(r=>r.size_label===s.size&&r.revision===s.revision);
+          const master=s.verified?referencePhoto(allImages,exactRevision?.cutting_notes):undefined;
+          const actualAngles=[allImages.find(im=>im.angle==="front"),allImages.find(im=>im.angle==="back")].filter((im):im is typeof allImages[number]=>Boolean(im));
+          const reference=master?[master]:actualAngles.length?actualAngles:images.slice(0,2);
           return (
             <Fragment key={s.size}>
             <section style={{ ...page, paddingTop: 4 }}>
@@ -137,17 +142,24 @@ export default async function CuttingSheet({ params, searchParams }: { params: P
                   <ul style={{ fontSize: 12, paddingLeft: 16, margin: "8px 0" }}>
                     <li>All measurements are in {u === "in" ? "inches" : "centimetres"}</li>
                     <li>Half measurements are shown for stitching</li>
-                    <li>Add {s.spec.seam ?? "—"} {u} seam allowance on all sides</li>
+                    <li>Seam allowance {s.spec.seam ?? "—"} {u}; cut-piece dimensions below already include seam and hem allowance. Do not add again.</li>
                     <li>Measurements may vary as per body shape</li>
                   </ul>
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 6 }}>
-                <div><p style={{ margin: "0 0 2px", background: PINK, color: "#fff", textAlign: "center", borderRadius: 14, fontSize: 12, fontWeight: 700 }}>FRONT VIEW (HALF)</p><Diagram d={toDiagram("front", u, body, gar)} /></div>
-                <div><p style={{ margin: "0 0 2px", background: PINK, color: "#fff", textAlign: "center", borderRadius: 14, fontSize: 12, fontWeight: 700 }}>BACK VIEW (HALF)</p><Diagram d={toDiagram("back", u, body, gar)} /></div>
+              <div style={{ border:"1px solid #ccc",borderRadius:6,padding:8,marginTop:8 }}>
+                <p style={{fontSize:12,color:PINK,fontWeight:700,margin:"0 0 4px"}}>ACTUAL DESIGN REFERENCE / VERIFIED MASTER</p>
+                <p style={{fontSize:11,margin:"0 0 4px"}}>Neckline: {design.neckline||"Confirm"} · Sleeve: {design.sleeve||"Confirm"} · Closure: {design.closure||"Confirm"}</p>
+                <div style={{display:"grid",gridTemplateColumns:reference.length===1?"1fr":"1fr 1fr",gap:6}}>
+                  {reference.map(im=><figure key={im.id} style={{margin:0,textAlign:"center"}}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={im.url} alt={master?"Uploaded master reference":`${design.name} ${im.angle==="unlabeled"?"reference":im.angle}`} style={{width:"100%",height:130,objectFit:"contain"}}/>
+                    <figcaption style={{fontSize:10}}>{master?"Uploaded master reference linked to approved revision":im.angle==="unlabeled"?"Actual design photo (angle unlabelled)":im.angle}</figcaption>
+                  </figure>)}
+                </div>
+                <p style={{fontSize:10,margin:0,color:"#555"}}>{master?"Reference image only; physical master pattern governs.":"No approved master sketch linked. Actual reference photos only; do not infer cutting geometry from photographs. Verify physical sample."}</p>
               </div>
-              <p style={{ fontSize: 9, color: "#777", margin: "0 0 6px", textAlign: "center" }}>Schematic — not to scale and not a cutting pattern.</p>
 
               <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 10 }}>
                 <div>
@@ -195,7 +207,7 @@ export default async function CuttingSheet({ params, searchParams }: { params: P
                   <tr key={i}><td style={cell}>{p.name}</td><td style={cell}>{p.fabric}</td><td style={{ ...cell, textAlign: "center" }}>{p.qty}</td><td style={{ ...cell, textAlign: "center" }}>{d(p.w)} × {d(p.l)}</td><td style={{ ...cell, fontSize: 11 }}>{p.note}</td></tr>
                 ))}</tbody>
               </table>
-              <p style={{ fontSize: 10, color: "#555", margin: "3px 0" }}>Pieces are cut as rectangles first, then the neck, armhole and dart curves are marked from the pattern / sample and trimmed.{!need.usedSleeve ? " No sleeve length entered, so this is a sleeveless blouse." : ""}</p>
+              <p style={{ fontSize: 10, color: "#555", margin: "3px 0" }}>Pieces are cut as rectangles first, then the neck, armhole and dart curves are marked from the pattern / sample and trimmed.{!need.usedSleeve ? " No sleeve length entered; confirm actual sleeve design before cutting." : ""}</p>
 
               <h3 style={{ fontSize: 13, margin: "10px 0 3px", color: PINK }}>3. LAY PLAN — main fabric (about {fmtNum(fromInches(lay.length, "in") * 0.0254, 2)} m used before wastage)</h3>
               <LayPlan placed={lay.placed} widthIn={widthIn} length={lay.length} />

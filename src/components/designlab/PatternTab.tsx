@@ -6,7 +6,7 @@ import { db, must, useLoad } from "@/components/crm/data";
 import { MEASURE_FIELDS, errMsg, fetchRevisions, fetchSizes, num, rpc, useRole, type DlDesign, type Measures, type Revision, type RevisionStatus } from "./data";
 import { ErrorBox, Pill } from "./shared";
 
-const STD = ["S", "M", "L", "XL"];
+import { PRODUCTION_SIZES, orderedSizes, isDefaultSize, masterReferenceId, setMasterReference } from "@/lib/designlab/worker-card";
 
 const REV_COLOR: Record<RevisionStatus, string> = { draft: "#e0a83a", submitted: "#5aa0e8", approved: "#58c48a", rejected: "#ef6b6b", superseded: "#8a8a8a" };
 const REQUIRED_G = MEASURE_FIELDS.filter((m) => m.required).map((m) => m.key);
@@ -71,15 +71,15 @@ export function PatternTab({ design, part }: { design: DlDesign; part: "measurem
   const addStandard = () => act(async () => {
     const have = new Set(list.map((r) => r.size_label));
     let made = 0;
-    for (const label of ["S", "M", "L", "XL"]) {
+    for (const label of PRODUCTION_SIZES) {
       if (have.has(label)) continue;
       const tpl = (sizes.data ?? []).find((s) => s.size_label === label);
       if (!tpl) continue;
       await rpc("designlab_create_revision", { p_design: design.id, p_size: label, p_template: tpl.id, p_copy_from: null });
       made++;
     }
-    if (made === 0) throw new Error("S, M, L and XL already exist for this design (or their templates are missing — run migration 005).");
-  }, "S / M / L / XL revisions added from the size templates");
+    if (made === 0) throw new Error("S, M and L already exist for this design (or their templates are missing — run migration 005).");
+  }, "S / M / L revisions added from the size templates");
 
   const save = () => act(async () => {
     if (!sel || !draft) return;
@@ -93,7 +93,7 @@ export function PatternTab({ design, part }: { design: DlDesign; part: "measurem
   if (revs.loading && !revs.data) return <Skeleton className="h-80" />;
   if (revs.error) return <ErrorBox message={revs.error} retry={revs.reload} />;
 
-  const sizeOptions = STD;
+  const sizeOptions = orderedSizes([...PRODUCTION_SIZES, ...(sizes.data ?? []).map(s=>s.size_label), ...list.map(r=>r.size_label)]);
   const isAdmin = role === "admin";
 
   return (
@@ -105,7 +105,8 @@ export function PatternTab({ design, part }: { design: DlDesign; part: "measurem
       <Panel title="Pattern revisions" icon={ICONS.layers} subtitle={`Pattern ${list.length ? "PT-" + design.design_code : "not started"}`}>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
           <Select label="Size" value={newSize} disabled={busy} onChange={(e) => pickSize(e.target.value)}>
-            {sizeOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+            {sizeOptions.filter(isDefaultSize).map((s) => <option key={s} value={s}>{s}</option>)}
+            {sizeOptions.some(s=>!isDefaultSize(s)) && <optgroup label="Additional sizes (manual only)">{sizeOptions.filter(s=>!isDefaultSize(s)).map(s=><option key={s} value={s}>{s}</option>)}</optgroup>}
           </Select>
           <div className="hidden sm:block" />
           <Select label="Start from" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
@@ -115,7 +116,7 @@ export function PatternTab({ design, part }: { design: DlDesign; part: "measurem
           <button className="crm-btn crm-btn-gold" disabled={busy || !copyFrom} onClick={create} title="Pick a revision in Start from to make an editable copy">New revision (copy)</button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button className="crm-btn" disabled={busy} onClick={addStandard}>Add S · M · L · XL from templates</button>
+          <button className="crm-btn" disabled={busy} onClick={addStandard}>Add S · M · L from templates</button>
           <a className="crm-btn" href={`/admin/print/designlab/sheet/${design.design_code}`} target="_blank" rel="noreferrer">Cutting sheet (PDF)</a>
         </div>
         {list.length > 0 && (
@@ -174,6 +175,11 @@ export function PatternTab({ design, part }: { design: DlDesign; part: "measurem
                   ))}
                   <Field label={`Seam allowance (${draft.unit}) *`} inputMode="decimal" disabled={!editable} value={draft.seam} onChange={(e) => setDraft({ ...draft, seam: e.target.value })} />
                 </div>
+                <Select label="Master sketch / pattern photo (optional, uploaded Detail reference)" value={masterReferenceId(draft.cutting_notes)} disabled={!editable} onChange={e=>setDraft(d=>d?{...d,cutting_notes:setMasterReference(d.cutting_notes,e.target.value)}:d)}>
+                  <option value="">No master sketch reference</option>
+                  {(design.designlab_images??[]).filter(im=>im.angle==="detail").map(im=><option key={im.id} value={im.id}>{im.file_name||"Detail reference"} · {im.position+1}</option>)}
+                </Select>
+                <p className="text-xs crm-muted">Upload the actual master sketch in Images and label it Detail. Select it here for this revision, then save, verify the physical sample and approve the revision; no drawing is inferred from fashion photos.</p>
                 <Area label="Cutting notes (grain, fabric direction, fusing, pieces)" disabled={!editable} value={draft.cutting_notes} rows={4} onChange={(e) => setDraft({ ...draft, cutting_notes: e.target.value })} />
                 <Area label="Stitching notes for this size" disabled={!editable} value={draft.stitching_notes} rows={4} onChange={(e) => setDraft({ ...draft, stitching_notes: e.target.value })} />
               </div>
