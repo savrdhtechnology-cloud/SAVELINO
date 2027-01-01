@@ -90,3 +90,42 @@ do $$ begin
   assert (select count(*) from products)=1,'existing catalogue changed';
   assert (select count(*) from vendor_operations)=1,'unexpected operation';
 end $$;
+
+-- Partner intake: public RPC, deduplication, admin-only review; all fixture-only.
+\ir ../supabase/migrations/013_partner_intake.sql
+set role anon;
+do $$
+declare p jsonb:='{"business_name":"Fixture Partner","contact_name":"Fixture Contact","email":"fixture@example.invalid","phone":"+91 9999990001","category":"sarees","city":"Bhopal","website":"https://example.invalid","catalog_link":"","relationship":"wholesale","fulfillment":"discuss","consent":true,"trap":""}';
+begin
+  assert public.submit_partner_application(p),'submission failed';
+  assert public.submit_partner_application(p || '{"business_name":"  fixture  partner ","email":"FIXTURE@example.invalid","phone":"9999990001"}'::jsonb),'duplicate receipt failed';
+  begin perform public.submit_partner_application(p || '{"consent":false}'::jsonb); assert false,'consent must be required'; exception when raise_exception then null; end;
+  begin perform public.submit_partner_application(p || '{"website":"javascript:alert(1)"}'::jsonb); assert false,'unsafe link must fail'; exception when raise_exception then null; end;
+  begin perform public.submit_partner_application(p || '{"trap":"bot"}'::jsonb); assert false,'honeypot must fail'; exception when raise_exception then null; end;
+  begin perform * from public.partner_applications; assert false,'anonymous read allowed'; exception when insufficient_privilege then null; end;
+  begin insert into public.partner_applications(business_name) values('Denied'); assert false,'anonymous direct insert allowed'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin assert (select count(*) from public.partner_applications)=1,'duplicate application stored'; end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+do $$ begin
+  assert (select count(*) from public.partner_applications)=0,'staff saw private applications';
+  begin perform public.review_partner_application(gen_random_uuid(),'review','Denied'); assert false,'staff review allowed'; exception when raise_exception then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $$
+declare app uuid; vendor uuid;
+begin
+  select id into app from public.partner_applications where business_name='Fixture Partner';
+  assert app is not null,'admin cannot view';
+  begin perform public.review_partner_application(app,'convert','Premature conversion'); assert false,'review must precede conversion'; exception when raise_exception then null; end;
+  perform public.review_partner_application(app,'review','Fixture verification');
+  vendor:=public.review_partner_application(app,'convert','Create internal fixture draft');
+  assert exists(select 1 from public.vendor_partners where id=vendor and status='draft' and model='wholesale' and approved_at is null and not media_permission),'converted vendor did not remain a draft';
+  assert exists(select 1 from public.partner_applications where id=app and vendor_id=vendor and status='converted' and reviewed_by=auth.uid()),'conversion link missing';
+  begin perform public.review_partner_application(app,'convert','Repeat'); assert false,'duplicate conversion allowed'; exception when raise_exception then null; end;
+  begin update public.partner_applications set status='new' where id=app; assert false,'direct admin mutation allowed'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin assert (select count(*) from public.products)=1,'existing catalogue changed'; end $$;
