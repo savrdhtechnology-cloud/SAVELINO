@@ -3,16 +3,17 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import type { SiteSettings } from "@/lib/settings";
-import type { Profile } from "@/lib/data/types";
-import { db, fetchProfiles, fetchSettings, must, saveSettings, useLoad } from "./data";
+import type { PublishedProductReview } from "@/lib/product-reviews";
+import type { Product, Profile } from "@/lib/data/types";
+import { db, fetchProducts, fetchProfiles, fetchSettings, must, saveSettings, useLoad } from "./data";
 import { Badge, EASE, Field, ICONS, Icon, PageHeader, Panel, Skeleton, Tabs, Toggle, fmtDate, toast } from "./ui";
 
-type Tab = "store" | "payments" | "shipping" | "team";
+type Tab = "store" | "payments" | "shipping" | "reviews" | "team";
 
 export function Settings({ me }: { me: { id: string; role: string } }) {
   const { data, loading, reload } = useLoad(async () => {
-    const [settings, profiles] = await Promise.all([fetchSettings(), fetchProfiles()]);
-    return { settings, profiles };
+    const [settings, profiles, products] = await Promise.all([fetchSettings(), fetchProfiles(), fetchProducts()]);
+    return { settings, profiles, products };
   });
   if (loading || !data) {
     return (
@@ -22,10 +23,10 @@ export function Settings({ me }: { me: { id: string; role: string } }) {
       </div>
     );
   }
-  return <Editor initial={data.settings} profiles={data.profiles} me={me} onTeamChange={() => void reload()} />;
+  return <Editor initial={data.settings} profiles={data.profiles} products={data.products} me={me} onTeamChange={() => void reload()} />;
 }
 
-function Editor({ initial, profiles, me, onTeamChange }: { initial: SiteSettings; profiles: Profile[]; me: { id: string; role: string }; onTeamChange: () => void }) {
+function Editor({ initial, profiles, products, me, onTeamChange }: { initial: SiteSettings; profiles: Profile[]; products: Product[]; me: { id: string; role: string }; onTeamChange: () => void }) {
   const [s, setS] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [tab, setTab] = useState<Tab>("store");
@@ -71,6 +72,7 @@ function Editor({ initial, profiles, me, onTeamChange }: { initial: SiteSettings
           { value: "store", label: "Store Profile", icon: ICONS.website },
           { value: "payments", label: "Payment Configuration", icon: ICONS.payments },
           { value: "shipping", label: "Shipping & Tax", icon: ICONS.truck },
+          { value: "reviews", label: "Product Reviews", icon: ICONS.user },
           { value: "team", label: "Team & Access", icon: ICONS.user },
         ]}
       />
@@ -125,6 +127,8 @@ function Editor({ initial, profiles, me, onTeamChange }: { initial: SiteSettings
               </div>
             </Panel>
           )}
+
+          {tab === "reviews" && <ReviewSettings reviews={s.productReviews} products={products} isAdmin={isAdmin} onChange={(productReviews) => setS(x => ({ ...x, productReviews }))} />}
 
           {tab === "team" && (
             <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
@@ -182,5 +186,41 @@ function Editor({ initial, profiles, me, onTeamChange }: { initial: SiteSettings
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function ReviewSettings({ reviews, products, isAdmin, onChange }: { reviews: PublishedProductReview[]; products: Product[]; isAdmin: boolean; onChange: (values: PublishedProductReview[]) => void }) {
+  const [slug, setSlug] = useState("");
+  const [author, setAuthor] = useState("");
+  const [rating, setRating] = useState("");
+  const [text, setText] = useState("");
+  const [consent, setConsent] = useState(false);
+  const active = products.filter(p => p.status === "live" || p.status === "upcoming");
+  const ready = isAdmin && consent && active.some(p => p.slug === slug) && !!author.trim() && !!text.trim() && /^[1-5]$/.test(rating) && reviews.length < 300;
+  function add() {
+    if (!ready) return;
+    onChange([...reviews, { id: crypto.randomUUID(), slug, author: author.trim(), rating: Number(rating), text: text.trim() }]);
+    setSlug(""); setAuthor(""); setRating(""); setText(""); setConsent(false);
+  }
+  return (
+    <Panel title="Product reviews" icon={ICONS.user} subtitle="Publish genuine customer feedback only after checking the source and permission">
+      <p className="mb-4 text-sm crm-muted">Feedback arrives through the existing contact inbox. Confirm it is genuine, match the product, and use only text and a first name or alias approved for public display. Do not include order numbers, email addresses or phone numbers. Reviews are published only when you Save &amp; apply.</p>
+      {isAdmin && <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Product<select value={slug} onChange={e => setSlug(e.target.value)} className="crm-input w-full"><option value="">Select a product</option>{active.map(p => <option key={p.id} value={p.slug}>{p.name}</option>)}</select></label>
+        <Field label="Approved public name or alias" value={author} maxLength={80} onChange={e => setAuthor(e.target.value)} />
+        <label className="text-sm">Customer rating<select value={rating} onChange={e => setRating(e.target.value)} className="crm-input w-full"><option value="">Select rating</option>{[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v} / 5</option>)}</select></label>
+        <label className="sm:col-span-2 text-sm">Approved customer feedback<textarea className="crm-input w-full" value={text} onChange={e => setText(e.target.value)} rows={4} maxLength={1500}/></label>
+        <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I confirmed this is genuine customer feedback and the customer permits publication of this wording and public name.</label>
+        <button type="button" className="crm-btn crm-btn-gold" disabled={!ready} onClick={add}>Add review for publication</button>
+      </div>}
+      <h3 className="mb-2 mt-6 text-sm font-medium">{reviews.length} reviews selected for publication</h3>
+      {reviews.length === 0 && <p className="text-sm crm-muted">No published reviews yet.</p>}
+      <ul className="divide-y" style={{ borderColor: "var(--crm-border-soft)" }}>
+        {reviews.map(review => <li key={review.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+          <div className="min-w-0 flex-1"><p className="text-sm font-medium">{products.find(p => p.slug === review.slug)?.name ?? review.slug} · {review.rating}/5 · {review.author}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm crm-muted">{review.text}</p></div>
+          {isAdmin && <button type="button" className="crm-btn" onClick={() => onChange(reviews.filter(r => r.id !== review.id))}>Remove</button>}
+        </li>)}
+      </ul>
+    </Panel>
   );
 }

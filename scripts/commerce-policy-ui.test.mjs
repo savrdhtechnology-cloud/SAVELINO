@@ -10,7 +10,7 @@ const base = { category_id:null, subtitle:"Fixture blouse", description:"Fixture
 const futureDate=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
 const futureLabel=new Date(futureDate+"T00:00:00+05:30").toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"});
 const products = [
-  {...base,id:"11111111-1111-4111-8111-111111111111",slug:"fixture-ready",sku:"FIX-READY",name:"Fixture Ready",price:1199,status:"live",stock:5},
+  {...base,id:"11111111-1111-4111-8111-111111111111",slug:"fixture-ready",sku:"FIX-READY",name:"Fixture Ready",price:1199,status:"live",stock:5,images:[...base.images,{id:"fixture-image-2",url:"/collections/royal-noir-hero.webp",position:1,width:450,height:550}]},
   {...base,id:"22222222-2222-4222-8222-222222222222",slug:"fixture-preorder",sku:"FIX-PRE",name:"Fixture Preorder",price:899,status:"upcoming",stock:10,expected_at:"2020-11-10"},
   {...base,id:"33333333-3333-4333-8333-333333333333",slug:"fixture-confirmed-preorder",sku:"FIX-DATED",name:"Fixture Confirmed Preorder",price:899,status:"upcoming",stock:10,expected_at:futureDate},
 ];
@@ -88,6 +88,30 @@ try{
  assert.equal(product.offers.shippingDetails.deliveryTime.handlingTime.minValue,2);
  assert.equal(product.offers.hasMerchantReturnPolicy["@id"],policy.hasMerchantReturnPolicy["@id"]);
  assert(!("review" in product)&&!("aggregateRating" in product));
+ await page.getByRole("button",{name:"Photo 2"}).click();
+ await page.getByRole("button",{name:"Photo 2"}).getAttribute("aria-current").then(v=>assert.equal(v,"true"));
+ await page.getByRole("button",{name:"Next photo"}).click();
+ await page.getByRole("button",{name:"Photo 1"}).getAttribute("aria-current").then(v=>assert.equal(v,"true"));
+ await page.getByRole("button",{name:"Open photo full screen"}).focus();
+ await page.keyboard.press("ArrowRight");
+ await page.getByRole("button",{name:"Photo 2"}).getAttribute("aria-current").then(v=>assert.equal(v,"true"));
+ await page.getByRole("button",{name:"Open photo full screen"}).click();
+ await page.getByRole("dialog").waitFor();
+ await page.keyboard.press("Escape");
+ await page.getByRole("dialog").waitFor({state:"hidden"});
+ await page.getByText("No published reviews yet.",{exact:true}).waitFor();
+ await page.getByRole("link",{name:"Share feedback"}).click();
+ await page.waitForURL("**/contact?topic=feedback&product=fixture-ready");
+ assert.equal(await page.locator("select[name=topic]").inputValue(),"Product feedback");
+ await page.getByText("Feedback for: fixture-ready").waitFor();
+ await page.goto(site+"/shop");
+ const card=page.locator("a[href=\"/shop/fixture-ready\"]").filter({has:page.locator(".product-tile-secondary")}).first();
+ await card.waitFor();
+ const alternate=card.locator(".product-tile-secondary");
+ assert.equal(await alternate.evaluate(el=>getComputedStyle(el).opacity),"0");
+ await card.hover();
+ await page.waitForFunction(el=>Number(getComputedStyle(el).opacity)>0.99,await alternate.elementHandle());
+ await page.goto(site+"/shop/fixture-ready");
  await page.getByRole("button",{name:"S",exact:true}).click();
  await page.getByRole("button",{name:/Buy now/}).click();
  await page.waitForURL("**/checkout");

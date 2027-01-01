@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/components/layout/PageShell";
 import { ProductCard } from "@/components/store/ProductCard";
 import { BuyBox, FeatureBadges, ProductColorProvider, ProductGallery } from "@/components/store/ProductDetail";
+import { ProductReviews } from "@/components/store/ProductReviews";
 import { ProductCreative } from "@/components/store/ProductCreative";
 import { resolveCategories } from "@/lib/catalogue";
 import { getSiteSettings } from "@/lib/settings-server";
@@ -32,6 +33,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
   const upcoming = product.status === "upcoming";
   const settings = await getSiteSettings();
+  const reviews = settings.productReviews.filter(review => review.slug === product.slug);
   const category = resolveCategories(await getVisibleCategories()).find((c) => c.id === product.category_id);
   const related = product.category_id ? (await getLiveProducts(product.category_id)).filter((p) => p.id !== product.id).slice(0, 4) : [];
   const off = product.compare_at_price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
@@ -78,6 +80,7 @@ export default async function ProductPage({ params }: Props) {
             <p className="eyebrow">{upcoming ? "Coming soon · Pre-order" : (category?.title ?? "SAVLINO")}</p>
             <h1 className="mt-2 font-display text-[clamp(1.8rem,3.2vw,2.7rem)] leading-[1.05] text-ivory">{product.name}</h1>
             {product.subtitle && <p className="mt-1 font-serif text-lg text-ivory/65">{product.subtitle}</p>}
+            <Link href="#customer-reviews" className="mt-2 inline-block text-xs text-gold underline underline-offset-4">{reviews.length === 0 ? "No reviews yet" : `${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`}</Link>
             <p className="mt-3 flex items-baseline gap-3">
               <span className="font-display text-3xl text-gold">{inr(product.price)}</span>
               {product.compare_at_price && <span className="text-ivory/60 line-through">{inr(product.compare_at_price)}</span>}
@@ -100,6 +103,8 @@ export default async function ProductPage({ params }: Props) {
           </div>
         )}
       </section>
+
+      <ProductReviews slug={product.slug} reviews={reviews} />
 
       {related.length > 0 && (
         <section aria-label="You may also like" className="border-t border-gold/10 py-16 md:py-24">

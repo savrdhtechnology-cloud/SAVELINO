@@ -5,7 +5,8 @@ import type { Product, ProductImage } from "@/lib/data/types";
  */
 export function productCover(images: ProductImage[]) {
   // The catalogue loader puts the admin-selected storefront cover first.
-  const [cover, second] = images;
+  const [cover] = images;
+  const second = images.find((image) => image.url && image.url !== cover?.url);
   const landscape = !!cover?.width && !!cover?.height && cover.width > cover.height;
   const fit = cover?.kind === "creative" || landscape ? "50% 50%" : "50% 30%";
   return { cover, second, fit };
@@ -34,4 +35,24 @@ export function heroPhoto(products: Product[], categoryId?: string): ProductImag
     }
   }
   return best;
+}
+
+/** All public gallery media, without repeating identical image URLs. */
+export function productGalleryImages(product: Pick<Product, "images" | "gallery">, color = ""): ProductImage[] {
+  const seen = new Set<string>();
+  const all = [...(product.gallery ?? []), ...product.images].filter(image => {
+    if (!image.url?.trim() || seen.has(image.url)) return false;
+    seen.add(image.url);
+    return true;
+  });
+  if (!color) return all;
+  return [...all.filter(image => image.color === color), ...all.filter(image => image.color !== color)];
+}
+
+/** Keep the approved cover; prefer a distinct real product photo on hover. */
+export function productTileMedia(product: Pick<Product, "images" | "gallery">) {
+  const { cover, fit } = productCover(product.images);
+  const alternatives = productGalleryImages(product).filter(image => image.url !== cover?.url);
+  const second = alternatives.find(image => image.kind !== "creative") ?? alternatives[0];
+  return { cover, fit, second, secondFit: second ? productCover([second]).fit : undefined };
 }

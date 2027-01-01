@@ -2,12 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { inr, type Product } from "@/lib/data/types";
 import { MotionCard } from "@/components/site/Motion";
-import { productCover } from "@/lib/product-image";
+import { productTileMedia } from "@/lib/product-image";
 import { expectedDispatchLabel } from "@/lib/commerce-policy";
 
 /** Product tile styled after the SAVLINO product creatives: framed photo, colour dots, size chips and a Shop Now pill. */
 export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
-  const { cover, fit } = productCover(product.images);
+  const { cover, fit, second, secondFit } = productTileMedia(product);
   const off = product.compare_at_price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
   const upcoming = product.status === "upcoming";
   const dispatch = expectedDispatchLabel(product.expected_at);
@@ -24,9 +24,15 @@ export function ProductCard({ product, priority }: { product: Product; priority?
                 fill
                 priority={priority}
                 sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw"
-                className={`${cover.kind === "creative" ? "object-contain" : "object-cover"} transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105`}
+                className={`${cover.kind === "creative" ? "object-contain" : "object-cover"} transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${second ? "" : "group-hover:scale-105"}`}
                 style={{ objectPosition: fit }}
               />
+              {second && (
+                <Image quality={72} src={second.url} alt="" aria-hidden fill
+                  sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw"
+                  className={`product-tile-secondary ${second.kind === "creative" ? "object-contain" : "object-cover"}`}
+                  style={{ objectPosition: secondFit }} />
+              )}
             </>
           ) : (
             <span className="absolute inset-0 flex items-center justify-center font-display text-6xl italic text-gold/25">S</span>

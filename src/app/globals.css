@@ -1245,3 +1245,13 @@ textarea {
   from { transform: scale(1.025); }
   to { transform: scale(1); }
 }
+
+/* Same SAVLINO card shape; only the uploaded image changes on pointer/focus. */
+.product-tile-secondary { opacity: 0; pointer-events: none; transition: opacity 250ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .product-tile-secondary { opacity: 1; }
+}
+.group:focus-visible .product-tile-secondary { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .product-tile-secondary { transition: none; }
+}

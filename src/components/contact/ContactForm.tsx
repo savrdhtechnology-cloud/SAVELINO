@@ -7,9 +7,10 @@ const field =
   "mt-2 w-full border border-gold/25 bg-transparent px-4 py-3.5 text-ivory placeholder:text-ivory/30 outline-none transition-colors focus:border-gold";
 const labelCls = "text-[0.74rem] uppercase tracking-[0.28em] text-ivory/60";
 
-const topics = ["Custom stitching", "Ready-made sizing", "Order help", "Something else"];
+const topics = ["Custom stitching", "Ready-made sizing", "Order help", "Product feedback", "Something else"];
 
-export function ContactForm({ configured }: { configured: boolean }) {
+export function ContactForm({ configured, feedback = false, product = "" }: { configured: boolean; feedback?: boolean; product?: string }) {
+  const [topic, setTopic] = useState(feedback ? "Product feedback" : topics[0]);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "offline">("idle");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -30,13 +31,16 @@ export function ContactForm({ configured }: { configured: boolean }) {
       email: String(data.get("email") ?? "").trim(),
       phone: String(data.get("phone") ?? "").trim() || null,
       topic: String(data.get("topic") ?? ""),
-      message: String(data.get("message") ?? "").trim(),
+      message: topic === "Product feedback"
+        ? `Product: ${product || "Not specified"}\nRating: ${String(data.get("rating") || "Not provided")}\nPermission to publish review with first name/approved alias: ${data.get("publish") === "yes" ? "Yes" : "No"}\n\n${String(data.get("message") ?? "").trim()}`
+        : String(data.get("message") ?? "").trim(),
     });
     if (error) {
       setState("error");
       return;
     }
     form.reset();
+    setTopic(feedback ? "Product feedback" : topics[0]);
     setState("sent");
   }
 
@@ -59,13 +63,19 @@ export function ContactForm({ configured }: { configured: boolean }) {
         </label>
         <label className="block">
           <span className={labelCls}>Topic</span>
-          <select name="topic" className={`${field} bg-noir`} defaultValue={topics[0]}>
+          <select name="topic" className={`${field} bg-noir`} value={topic} onChange={(e) => setTopic(e.target.value)}>
             {topics.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>
         </label>
       </div>
+      {topic === "Product feedback" && <div className="space-y-3">
+        {product && <p className="text-sm text-gold">Feedback for: {product}</p>}
+        <label className="block"><span className={labelCls}>Rating (optional)</span><select name="rating" defaultValue="" className={`${field} bg-noir`}><option value="">Choose a rating</option>{[5, 4, 3, 2, 1].map(rating => <option key={rating} value={rating}>{rating} / 5</option>)}</select></label>
+        <label className="flex gap-2 text-sm text-ivory/70"><input name="publish" type="checkbox" value="yes" /> I agree that SAVLINO may publish my review with my first name or approved alias, without my contact details.</label>
+        <p className="text-xs text-ivory/60">Feedback is sent privately to the team and is not published automatically.</p>
+      </div>}
       <label className="block">
         <span className={labelCls}>Message</span>
         <textarea name="message" required rows={6} minLength={10} className={field} />

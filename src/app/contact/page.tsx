@@ -18,7 +18,10 @@ const quick = [
   { t: "FAQ", d: "Quick answers to common questions.", href: "/faq" },
 ];
 
-export default async function ContactPage() {
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ topic?: string; product?: string }> }) {
+  const params = await searchParams;
+  const feedback = params.topic === "feedback";
+  const product = feedback && typeof params.product === "string" && /^[a-z0-9-]{1,180}$/.test(params.product) ? params.product : "";
   const configured = isBackendConfigured();
   const { brand } = await getSiteSettings();
   const details = [
@@ -37,7 +40,7 @@ export default async function ContactPage() {
               Our messaging inbox is being connected. Until then, nothing you enter here is stored or sent.
             </p>
           )}
-          <ContactForm configured={configured} />
+          <ContactForm configured={configured} feedback={feedback} product={product} />
         </div>
         <ul className="space-y-4">
           {details.length > 0 && (

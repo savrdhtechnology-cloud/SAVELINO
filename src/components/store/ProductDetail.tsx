@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { addToBag, openBag, replaceBag } from "@/lib/store/cart";
-import { inr, type Product, type ProductImage } from "@/lib/data/types";
+import { inr, type Product } from "@/lib/data/types";
+import { productGalleryImages } from "@/lib/product-image";
 import { BagIcon } from "./ProductCard";
 import { COMMERCE_POLICY as policy, expectedDispatchLabel } from "@/lib/commerce-policy";
 
@@ -19,23 +20,13 @@ export function ProductColorProvider({ initial, children }: { initial: string; c
   return <ColorCtx.Provider value={{ color, setColor }}>{children}</ColorCtx.Provider>;
 }
 
-/** Photos for the chosen colour; if none are tagged with it, every picture of the product. */
-function pickImages(all: ProductImage[], color: string) {
-  if (!color) return all;
-  const tagged = all.filter((image) => image.color === color);
-  // Photos without an assigned colour apply to every variant. Do not hide
-  // untagged front/back/detail images when a customer selects a colour.
-  return tagged.length
-    ? all.filter((image) => !image.color || image.color === color)
-    : all;
-}
-
 export function ProductGallery({ product }: { product: Pick<Product, "name" | "images" | "gallery"> }) {
   const { color } = useContext(ColorCtx);
-  const all = product.gallery?.length ? product.gallery : product.images;
-  const shown = pickImages(all, color);
+  const shown = productGalleryImages(product, color);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const key = shown.map((i) => i.id).join("|");
   useEffect(() => setActive(0), [key]);
   const img = shown[active] ?? shown[0];
@@ -44,26 +35,32 @@ export function ProductGallery({ product }: { product: Pick<Product, "name" | "i
 
   useEffect(() => {
     if (!zoom) return;
+    closeButton.current?.focus();
+    const oldOverflow = document.body.style.overflow;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setZoom(false);
-      if (e.key === "ArrowLeft") step(-1);
-      if (e.key === "ArrowRight") step(1);
+      if (e.key === "Escape") { e.preventDefault(); setZoom(false); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.body.style.overflow = oldOverflow;
+      openButton.current?.focus();
     };
   }, [zoom, step]);
 
   return (
-    <div>
+    <div aria-label={`${product.name} photo gallery`} role="region" onKeyDown={(e) => {
+      if (zoom || e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1);
+    }}>
       <div className="relative mx-auto overflow-hidden rounded-2xl border border-gold/30 bg-noir-soft p-1.5" style={{ width: `min(100%, calc(76svh * ${ratio}))` }}>
-        <button type="button" onClick={() => img && setZoom(true)} aria-label="Open photo full screen" className="relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-noir" style={{ aspectRatio: String(ratio) }}>
+        <button ref={openButton} type="button" onClick={() => img && setZoom(true)} disabled={!img} aria-label="Open photo full screen" className="relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-noir" style={{ aspectRatio: String(ratio) }}>
           {img ? (
               <div className="absolute inset-0">
-                <Image quality={78} src={img.url} alt={product.name} fill priority sizes="(min-width: 1280px) 560px, (min-width: 1024px) 48vw, 100vw" className="object-contain" />
+                <Image quality={78} src={img.url} alt={`${product.name} — photo ${active + 1}${img.color ? `, ${img.color}` : ""}`} fill priority sizes="(min-width: 1280px) 560px, (min-width: 1024px) 48vw, 100vw" className="object-contain" />
               </div>
             ) : (
               <span className="absolute inset-0 flex items-center justify-center font-display text-7xl italic text-gold/25">S</span>
@@ -73,15 +70,15 @@ export function ProductGallery({ product }: { product: Pick<Product, "name" | "i
           <>
             <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-gold/40 bg-noir/70 text-gold backdrop-blur hover:bg-gold hover:text-noir">‹</button>
             <button type="button" onClick={() => step(1)} aria-label="Next photo" className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-gold/40 bg-noir/70 text-gold backdrop-blur hover:bg-gold hover:text-noir">›</button>
-            <span className="absolute bottom-3 right-3 rounded-full bg-noir/75 px-2.5 py-1 text-[0.72rem] text-ivory">{active + 1} / {shown.length}</span>
+            <span aria-live="polite" className="absolute bottom-3 right-3 rounded-full bg-noir/75 px-2.5 py-1 text-[0.72rem] text-ivory">{active + 1} / {shown.length}</span>
           </>
         )}
       </div>
       {shown.length > 1 && (
-        <ul className="mt-2 flex justify-start gap-2 overflow-x-auto pb-1">
+        <ul className="mt-2 flex flex-wrap justify-start gap-2 pb-1">
           {shown.map((im, i) => (
-            <li key={im.id} className="shrink-0">
-              <button type="button" onClick={() => setActive(i)} aria-label={`Photo ${i + 1}`} className={`relative block h-16 w-16 overflow-hidden rounded-lg border transition-colors md:h-[4.5rem] md:w-[4.5rem] ${i === active ? "border-gold" : "border-gold/20 hover:border-gold/60"}`}>
+            <li key={im.url} className="shrink-0">
+              <button type="button" onClick={() => setActive(i)} aria-label={`Photo ${i + 1}${im.color ? `, ${im.color}` : ""}`} aria-current={i === active ? "true" : undefined} className={`relative block h-16 w-16 overflow-hidden rounded-lg border transition-colors md:h-[4.5rem] md:w-[4.5rem] ${i === active ? "border-gold" : "border-gold/20 hover:border-gold/60"}`}>
                 <Image quality={65} src={im.url} alt="" fill sizes="80px" className="object-cover" />
               </button>
             </li>
@@ -93,10 +90,10 @@ export function ProductGallery({ product }: { product: Pick<Product, "name" | "i
         <div role="dialog" aria-modal="true" aria-label={`${product.name} photos`} className="fixed inset-0 z-[100] flex flex-col bg-noir/95 backdrop-blur" onClick={() => setZoom(false)}>
           <div className="flex items-center justify-between px-5 py-4 text-ivory">
             <p className="text-sm">{product.name} · {active + 1} / {shown.length}{color ? ` · ${color}` : ""}</p>
-            <button type="button" onClick={() => setZoom(false)} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/50 text-xl text-gold hover:bg-gold hover:text-noir">×</button>
+            <button type="button" ref={closeButton} onClick={() => setZoom(false)} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/50 text-xl text-gold hover:bg-gold hover:text-noir">×</button>
           </div>
           <div className="relative min-h-0 flex-1" onClick={(e) => e.stopPropagation()}>
-            <Image quality={80} src={img.url} alt={product.name} fill sizes="100vw" className="object-contain" />
+            <Image quality={80} src={img.url} alt={`${product.name} — photo ${active + 1}`} fill sizes="100vw" className="object-contain" />
             {shown.length > 1 && (
               <>
                 <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gold/50 bg-noir/70 text-2xl text-gold hover:bg-gold hover:text-noir">‹</button>
@@ -106,8 +103,8 @@ export function ProductGallery({ product }: { product: Pick<Product, "name" | "i
           </div>
           <ul className="flex justify-center gap-2 overflow-x-auto px-5 py-4" onClick={(e) => e.stopPropagation()}>
             {shown.map((im, i) => (
-              <li key={im.id} className="shrink-0">
-                <button type="button" onClick={() => setActive(i)} aria-label={`Photo ${i + 1}`} className={`relative block h-16 w-16 overflow-hidden rounded-lg border ${i === active ? "border-gold" : "border-gold/20"}`}>
+              <li key={im.url} className="shrink-0">
+                <button type="button" onClick={() => setActive(i)} aria-label={`Photo ${i + 1}${im.color ? `, ${im.color}` : ""}`} aria-current={i === active ? "true" : undefined} className={`relative block h-16 w-16 overflow-hidden rounded-lg border ${i === active ? "border-gold" : "border-gold/20"}`}>
                   <Image quality={65} src={im.url} alt="" fill sizes="64px" className="object-cover" />
                 </button>
               </li>
