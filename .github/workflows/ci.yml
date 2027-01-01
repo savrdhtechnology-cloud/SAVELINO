@@ -20,6 +20,7 @@ jobs:
           node-version: 22
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
+      - run: npm run test:vendors
       - run: npm run typecheck
       - run: npm run build
         env:
@@ -28,6 +29,9 @@ jobs:
       - run: node scripts/commerce-policy-ui.test.mjs
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+          PREVIEW_SCREENSHOTS: artifacts/storefront-preview
+      - run: node scripts/vendor-workspace-ui.test.mjs
+        env:
           PREVIEW_SCREENSHOTS: artifacts/storefront-preview
       - uses: actions/upload-artifact@v4
         if: always()
