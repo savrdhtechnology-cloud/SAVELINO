@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { db, must, useLoad } from "./data";
+import { PartnerApplications } from "./PartnerApplications";
 import { Badge, Empty, Field, Area, PageHeader, Panel, Select, Kpi, Tabs, ICONS } from "./ui";
 import { MODELS, modelNames, EXAMPLE_CSV, eligible, economics, inr, paise, previewCSV, staleStock, stockCount, type Vendor, type Brand, type Item, type Entry, type Model } from "@/lib/vendors";
 
-type Tab = "partners" | "catalog" | "operations" | "analytics";
+type Tab = "partners" | "applications" | "catalog" | "operations" | "analytics";
 const button = "crm-btn crm-btn-primary rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-40";
 const ghost = "rounded-lg border border-[var(--crm-border)] px-3 py-2 text-sm disabled:opacity-40";
 const pct = (n: number | null) => n == null ? "—" : n.toFixed(1) + "%";
@@ -59,8 +60,9 @@ export function VendorWorkspace() {
     </div>
     {loading && !data ? <Panel><p role="status">Loading vendor workspace…</p></Panel> : error || !data ? <Panel><Empty title="Workspace not configured"><p>Vendor records are unavailable. The reviewed database migration must be installed first, or your access restored.</p><button className={ghost} onClick={() => void reload()}>Retry</button></Empty></Panel> : <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Kpi label="Approved vendors" value={vendors.filter(eligible).length} icon={ICONS.shield}/><Kpi label="Brand drafts" value={brands.length} icon={ICONS.layers}/><Kpi label="Staged SKUs" value={items.length} icon={ICONS.products}/><Kpi label="Reviewed net sales" value={revenue - returns} format={inr} icon={ICONS.rupee} note="Manual records only"/></div>
-      <Tabs<Tab> value={tab} onChange={setTab} options={[{value:"partners",label:"Vendors & brands"},{value:"catalog",label:"Catalogue & inventory"},{value:"operations",label:"Order & finance queue"},{value:"analytics",label:"Brand analytics"}]}/>
+      <Tabs<Tab> value={tab} onChange={setTab} options={[{value:"partners",label:"Vendors & brands"},{value:"applications",label:"Partner applications"},{value:"catalog",label:"Catalogue & inventory"},{value:"operations",label:"Order & finance queue"},{value:"analytics",label:"Brand analytics"}]}/>
       {notice && <p role="status" className="rounded-xl border border-[var(--crm-border)] px-4 py-3 text-sm">{notice}</p>}
+      {tab === "applications" && <PartnerApplications onVendorDraft={id=>{setPartnerId(id);setTab("partners");void reload();}}/>}
       {tab === "partners" && <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Vendor onboarding" icon={ICONS.plus} subtitle="Create a draft before recording authorization">
           <form className="space-y-3" onSubmit={e=>submit(e,async fm=>{must(await db().from("vendor_partners").insert({name:textValue(fm,"name"),model,status:"draft"}));},"Vendor draft created.")}>

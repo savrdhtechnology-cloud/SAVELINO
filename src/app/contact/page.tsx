@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 };
 
 const quick = [
+  { t: "Become a partner", d: "Apply as a fashion brand, manufacturer or authorized supplier.", href: "/partners" },
   { t: "Custom stitching", d: "Measurements, design references and timelines.", href: "/custom-stitching" },
   { t: "Size help", d: "Find your standard size before you order.", href: "/size-guide" },
   { t: "Shop", d: "Questions about a piece or your order.", href: "/shop" },

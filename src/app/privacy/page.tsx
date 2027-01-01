@@ -23,6 +23,7 @@ export default function PrivacyPage() {
                 <li>Order details: delivery addresses, items ordered and payment status (we do not store card numbers).</li>
                 <li>Measurements you choose to save for custom stitching.</li>
                 <li>Messages you send us through the contact form.</li>
+                <li>Partner application details: business name, contact information, product category, city, sourcing and fulfillment preferences, and optional website/catalogue links.</li>
               </ul>
             ),
           },
@@ -33,6 +34,7 @@ export default function PrivacyPage() {
                 <li>To create and deliver your orders, including custom-stitched pieces.</li>
                 <li>To confirm payments, ship your order and handle returns.</li>
                 <li>To reply to your questions.</li>
+                <li>To assess potential partnerships and contact applicants with their consent. Applications are not published or automatically shared with other vendors.</li>
               </ul>
             ),
           },
