@@ -25,6 +25,7 @@ const mock=http.createServer((req,res)=>{
   if(url.pathname.endsWith("/user")){if(!parsedRole){res.statusCode=401;return res.end('{"message":"No authenticated fixture"}');}return res.end(JSON.stringify(user));}
   if(url.pathname.endsWith("/profiles"))return res.end(JSON.stringify({role:parsedRole??"none",full_name:"Fixture admin"}));
   let data=url.pathname.endsWith("/settings")?[{data:{}}]:[];
+  if(approvedFixture && url.pathname.includes("/vendor_")) console.log("Fixture vendor read",url.pathname,"role",parsedRole);
   if(approvedFixture && parsedRole==="admin"){
     if(url.pathname.endsWith("/vendor_partners"))data=[{id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",name:"Fixture supplier",model:"reseller",status:"approved",agreement_ref:"Fixture agreement",media_permission:true,approved_at:new Date().toISOString()}];
     if(url.pathname.endsWith("/vendor_brands"))data=[{id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",vendor_id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",name:"Fixture brand"}];
@@ -58,7 +59,7 @@ try{
   if(preview)await page.screenshot({path:preview+"/05-vendor-onboarding.png",fullPage:true});
   approvedFixture=true;
   await page.reload();
-  await page.getByText("Fixture supplier",{exact:true}).waitFor();
+  await page.getByRole("button",{name:/Fixture supplier.*Authorized reseller/i}).waitFor();
   await page.getByRole("button",{name:"Catalogue & inventory"}).click();
   await page.getByLabel("Destination brand").selectOption("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
   const headers="sku,name,cost,selling_price,fees,logistics,returns_allowance,stock";
