@@ -194,3 +194,10 @@ export function nearestColor<T extends { hex: string }>(hex: string, options: T[
   }
   return best;
 }
+
+/** Staff-only held-product check. Missing migration only: old ordinary catalogue remains usable. */
+export async function isVendorProductHeld(id: string): Promise<boolean> {
+  const r=await db().rpc('is_vendor_product_held',{p_product:id});
+  if(r.error){if(r.error.code==='PGRST202'||r.error.code==='42883')return false;throw new Error(r.error.message);}
+  return r.data===true;
+}
